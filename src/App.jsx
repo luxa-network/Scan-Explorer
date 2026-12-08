@@ -62,7 +62,6 @@ function Shell() {
   const [searchInput, setSearchInput] = useState('');
   const [searchModal, setSearchModal] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
-  const [logoOk, setLogoOk] = useState(true);
   const [theme, setTheme] = useState(() => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
   const navRef = useRef(null);
   const topSearchRef = useRef(null);
@@ -70,7 +69,6 @@ function Shell() {
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => {
     document.title = C.name + ' Explorer · ' + C.chainId;
-    setLogoOk(Boolean(C.logo));
   }, [C.id]);
 
   // Close dropdown sub-menu on route change, outside click, or Escape; focus search on '/'
@@ -170,8 +168,7 @@ function Shell() {
     <>
       <header>
         <Link className="brand" to={'/' + C.id}>
-          {C.logo && logoOk && <img src={C.logo} alt="" width="30" height="30" onError={() => setLogoOk(false)} />}
-          Scan <span>Explorer</span>
+          <img src="/images/scan-explorer.png" alt="Scan Explorer" width="220" height="62" />
         </Link>
 
         <nav ref={navRef} aria-label="Main navigation">

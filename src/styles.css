@@ -51,7 +51,7 @@ nav a.active{background:var(--card);color:var(--tx)}
 /* ===== Visual upgrade ===== */
 header{padding:10px 24px;gap:18px}
 .brand{gap:12px;font-size:22px}
-.brand img{width:46px;height:46px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 10px var(--glow));transition:transform .25s}
+.brand img{width:clamp(150px,17vw,210px);height:auto;max-height:52px;border-radius:0;object-fit:contain;filter:drop-shadow(0 0 10px var(--glow));transition:transform .25s}
 .brand:hover img{transform:rotate(-6deg) scale(1.06)}
 nav a{font-weight:500;transition:background .2s,color .2s}
 nav a.active{background:linear-gradient(90deg,rgba(0,255,204,.14),rgba(56,189,248,.14));color:var(--tx);box-shadow:inset 0 0 0 1px var(--line)}
@@ -69,7 +69,7 @@ form button:hover{filter:brightness(1.1)}
 footer{font-size:13px}
 @media(max-width:640px){
   header{flex-wrap:wrap;gap:10px}
-  .brand img{width:38px;height:38px}
+  .brand img{width:clamp(140px,42vw,180px);height:auto;max-height:44px}
   nav{order:3;width:100%;margin:0;overflow-x:auto}
   #theme{margin-left:auto}
 }
