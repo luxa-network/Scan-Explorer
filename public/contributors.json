@@ -46,5 +46,11 @@
     "role": "Validator & RPC Provider",
     "github": "https://github.com/pramonoutomo",
     "contribution": "LUXA-1 validator & public RPC/REST infrastructure"
+  },
+  {
+    "name": "dnsarz",
+    "role": "Validator & RPC Provider",
+    "github": "https://github.com/aidilfahmi",
+    "contribution": "LUXA-1 validator & public RPC/REST infrastructure"
   }
 ]
