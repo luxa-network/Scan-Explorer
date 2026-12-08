@@ -2402,6 +2402,8 @@ export function Contributors() {
         </div>
       </div>
 
+      <img className="anode-scan-logo" src="/images/scan-explorer.png" alt="Scan Explorer" />
+
       <div className="gov-head" style={{ marginBottom: 18 }}>
         <div>
           <h2 className="anode-section-title">Ecosystem Contributors</h2>
