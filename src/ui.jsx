@@ -127,6 +127,6 @@ export const Load = ({ s, children }) =>
   s.data ? children(s.data) : s.error ? (
     <>
       <p className="err">Could not load data: {s.error}</p>
-      <p className="muted">If the browser console shows a CORS error, enable CORS on the LCD endpoint.</p>
+      <p className="muted">Check that the LCD endpoint is reachable and allows CORS, then try again.</p>
     </>
   ) : <div className="skeleton" />;

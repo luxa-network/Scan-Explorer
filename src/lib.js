@@ -79,7 +79,11 @@ export async function fetchWithFallback(chain, kind, path, init = {}) {
       throw error;
     }
     callerSignal?.addEventListener('abort', abortRequest, { once: true });
-    const timeout = setTimeout(() => requestController.abort(), REQUEST_TIMEOUT_MS);
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      requestController.abort();
+    }, REQUEST_TIMEOUT_MS);
 
     try {
       const response = await fetch(`${endpoint}${pathWithSlash}`, {
@@ -101,7 +105,9 @@ export async function fetchWithFallback(chain, kind, path, init = {}) {
         abortError.name = 'AbortError';
         throw abortError;
       }
-      lastError = error;
+      lastError = timedOut
+        ? new Error(`${kind.toUpperCase()} request timed out after ${REQUEST_TIMEOUT_MS} ms: ${path}`)
+        : error;
       if (healthyEndpoints.get(healthyEndpointKey(chain, kind)) === endpoint) {
         healthyEndpoints.delete(healthyEndpointKey(chain, kind));
       }
