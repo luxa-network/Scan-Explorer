@@ -168,7 +168,8 @@ function Shell() {
     <>
       <header>
         <Link className="brand" to={'/' + C.id}>
-          <img src="/images/scan-explorer.png" alt="Scan Explorer" width="220" height="62" />
+          {C.logo && <img className="chain-logo" src={C.logo} alt={`${C.name} logo`} width="32" height="32" />}
+          <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />
         </Link>
 
         <nav ref={navRef} aria-label="Main navigation">
