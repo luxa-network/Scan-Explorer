@@ -81,6 +81,21 @@
     "website": "https://celestia.org"
   },
   {
+    "id": "noble",
+    "name": "Noble",
+    "chainId": "noble-1",
+    "type": "mainnet",
+    "prefix": "noble",
+    "denom": "uusdc",
+    "display": "USDC.n",
+    "decimals": 6,
+    "lcd": "https://rest.cosmos.directory/noble",
+    "rpc": "https://rpc.cosmos.directory/noble",
+    "logo": "/logos/noble.png",
+    "gasPriceStep": { "low": 0.01, "average": 0.025, "high": 0.05 },
+    "website": "https://nobleassets.xyz"
+  },
+  {
     "id": "akash",
     "name": "Akash Network",
     "chainId": "akashnet-2",
@@ -107,8 +122,47 @@
     "lcd": "https://rest.cosmos.directory/injective",
     "rpc": "https://rpc.cosmos.directory/injective",
     "logo": "/logos/injective.png",
+    "coinType": 60,
     "gasPriceStep": { "low": 500000000, "average": 1000000000, "high": 1500000000 },
     "website": "https://injective.com"
+  },
+  {
+    "id": "neutron",
+    "name": "Neutron",
+    "chainId": "neutron-1",
+    "type": "mainnet",
+    "prefix": "neutron",
+    "denom": "untrn",
+    "display": "NTRN",
+    "decimals": 6,
+    "lcd": "https://rest.cosmos.directory/neutron",
+    "rpc": "https://rpc.cosmos.directory/neutron",
+    "logo": "/logos/neutron.png",
+    "gasPriceStep": { "low": 0.0053, "average": 0.01, "high": 0.025 },
+    "website": "https://neutron.org"
+  },
+  {
+    "id": "kava",
+    "name": "Kava",
+    "chainId": "kava_2222-10",
+    "type": "mainnet",
+    "prefix": "kava",
+    "denom": "ukava",
+    "display": "KAVA",
+    "decimals": 6,
+    "lcd": "https://rest.cosmos.directory/kava",
+    "lcdFallbacks": [
+      "https://api.data.kava.io",
+      "https://kava-api.polkachu.com"
+    ],
+    "rpc": "https://rpc.cosmos.directory/kava",
+    "rpcFallbacks": [
+      "https://rpc.data.kava.io",
+      "https://kava-rpc.polkachu.com"
+    ],
+    "logo": "/logos/kava.svg",
+    "gasPriceStep": { "low": 0.05, "average": 0.1, "high": 0.25 },
+    "website": "https://www.kava.io"
   },
   {
     "id": "genesisl1",
