@@ -52,5 +52,11 @@
     "role": "Validator & RPC Provider",
     "github": "https://github.com/aidilfahmi",
     "contribution": "LUXA-1 validator & public RPC/REST infrastructure"
+  },
+  {
+    "name": "Vinjan.Inc",
+    "role": "Validator & IBC Operator & RPC Provider",
+    "github": "https://github.com/vinjan23",
+    "contribution": "LUXA-1 validator & IBC Operator & RPC/REST infrastructure"  
   }
 ]
