@@ -142,6 +142,29 @@
     "website": "https://neutron.org"
   },
   {
+    "id": "kava",
+    "name": "Kava",
+    "chainId": "kava_2222-10",
+    "type": "mainnet",
+    "prefix": "kava",
+    "denom": "ukava",
+    "display": "KAVA",
+    "decimals": 6,
+    "lcd": "https://rest.cosmos.directory/kava",
+    "lcdFallbacks": [
+      "https://api.data.kava.io",
+      "https://kava-api.polkachu.com"
+    ],
+    "rpc": "https://rpc.cosmos.directory/kava",
+    "rpcFallbacks": [
+      "https://rpc.data.kava.io",
+      "https://kava-rpc.polkachu.com"
+    ],
+    "logo": "/logos/kava.svg",
+    "gasPriceStep": { "low": 0.05, "average": 0.1, "high": 0.25 },
+    "website": "https://www.kava.io"
+  },
+  {
     "id": "genesisl1",
     "name": "GenesisL1",
     "chainId": "genesis_29-2",
