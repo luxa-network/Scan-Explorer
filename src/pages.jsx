@@ -713,21 +713,176 @@ export function Block() {
   const { chain, h } = useParams();
   const s = useApi(async () => {
     need(h, /^\d{1,12}$/);
-    const [b, t] = await Promise.all([api('/cosmos/base/tendermint/v1beta1/blocks/' + h), api('/cosmos/tx/v1beta1/txs/block/' + h).catch(() => ({ tx_responses: [] }))]);
-    return { hd: b.block.header, rs: t.tx_responses || [] };
+    const [b, latestRes, t, valsRes] = await Promise.all([
+      api('/cosmos/base/tendermint/v1beta1/blocks/' + h),
+      api('/cosmos/base/tendermint/v1beta1/blocks/latest').catch(() => null),
+      api('/cosmos/tx/v1beta1/txs/block/' + h).catch(() => ({ tx_responses: [] })),
+      api(BONDED).catch(() => ({ validators: [] })),
+    ]);
+
+    const hd = b.block.header;
+    const blockHash = b.block_id?.hash || '';
+    const latestHeight = Number(latestRes?.block?.header?.height || h);
+    const proposerHex = (hd.proposer_address || '').toUpperCase();
+
+    let proposerVal = null;
+    for (const v of (valsRes?.validators || [])) {
+      const hex = await consensusAddressFromValidator(v).catch(() => '');
+      if (hex && hex === proposerHex) {
+        proposerVal = v;
+        break;
+      }
+    }
+
+    const txs = t.tx_responses || [];
+    const totalGasUsed = txs.reduce((acc, r) => acc + BigInt(r.gas_used || 0), 0n);
+    const totalGasWanted = txs.reduce((acc, r) => acc + BigInt(r.gas_wanted || 0), 0n);
+
+    return {
+      hd,
+      blockHash,
+      latestHeight,
+      proposerHex,
+      proposerVal,
+      rs: txs,
+      totalGasUsed,
+      totalGasWanted,
+      evidenceCount: b.block?.evidence?.evidence?.length || 0,
+      signaturesCount: b.block?.last_commit?.signatures?.filter(sig => sig.signature)?.length || 0,
+    };
   }, [chain, h]);
+
   return (
-    <Load s={s}>{({ hd, rs }) => (<>
-      <h2>Block {h}</h2>
-      <div className="cards">
-        <Card k="Time" v={new Date(hd.time).toLocaleString()} />
-        <Card k="Transactions" v={rs.length} />
-        <Card k="Chain" v={hd.chain_id} />
-      </div>
-      <p><Link to={to('/block/' + (Number(h) - 1))}>← previous</Link> · <Link to={to('/block/' + (Number(h) + 1))}>next →</Link></p>
-      {rs.length ? <Table head={['Tx hash', 'Messages', 'Status']} rows={rs.map(r => [<Link to={to('/tx/' + r.txhash)}>{short(r.txhash, 12)}</Link>, types(r), <Pill ok={r.code === 0} />])} />
-        : <p className="muted">No transactions in this block.</p>}
-    </>)}</Load>
+    <Load s={s}>{({ hd, blockHash, latestHeight, proposerHex, proposerVal, rs, totalGasUsed, totalGasWanted, evidenceCount, signaturesCount }) => {
+      const blockNum = Number(h);
+      const hasPrev = blockNum > 1;
+      const hasNext = blockNum < latestHeight;
+      const moniker = proposerVal?.description?.moniker || '';
+
+      return (<>
+        <div className="block-nav-bar">
+          <div className="crumbs">
+            <Link to={to('/')}>{C.name}</Link> / <Link to={to('/blocks')}>Blocks</Link> / <span>#{blockNum.toLocaleString()}</span>
+          </div>
+
+          <div className="block-nav-pills">
+            <Link to={to('/blocks')} className="stake-btn ghost" style={{ textDecoration: 'none' }}>
+              ☰ All Blocks
+            </Link>
+            {hasPrev ? (
+              <Link to={to('/block/' + (blockNum - 1))} className="stake-btn ghost" style={{ textDecoration: 'none' }}>
+                ← Block #{(blockNum - 1).toLocaleString()}
+              </Link>
+            ) : (
+              <button type="button" className="stake-btn ghost" disabled>← Previous</button>
+            )}
+            {hasNext ? (
+              <Link to={to('/block/' + (blockNum + 1))} className="stake-btn" style={{ textDecoration: 'none' }}>
+                Block #{(blockNum + 1).toLocaleString()} →
+              </Link>
+            ) : (
+              <button type="button" className="stake-btn ghost" disabled>Latest Block</button>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+          <h2 style={{ margin: 0 }}>Block #{blockNum.toLocaleString()}</h2>
+          <span className="pill ok">{ago(hd.time)}</span>
+          {blockNum === latestHeight && <span className="card-badge">LATEST</span>}
+        </div>
+
+        <div className="cards" style={{ marginBottom: 18 }}>
+          <Card
+            k="Time"
+            v={new Date(hd.time).toLocaleString()}
+            hint={hd.time}
+          />
+          <Card
+            k="Transactions"
+            v={rs.length}
+            hint={rs.length ? `Gas: ${totalGasUsed.toLocaleString()} / ${totalGasWanted.toLocaleString()}` : 'Empty block'}
+          />
+          <Card
+            k="Chain"
+            v={<Link to={to('/info')} style={{ color: 'var(--tx)' }}>{hd.chain_id}</Link>}
+            hint={`Height #${blockNum.toLocaleString()} of #${latestHeight.toLocaleString()}`}
+          />
+          <Card
+            k="Proposer"
+            v={proposerVal
+              ? <Link to={to('/validators/' + proposerVal.operator_address)} style={{ color: 'var(--ac)' }}>{moniker}</Link>
+              : <span className="mono">{short(proposerHex, 10)}</span>}
+            hint={signaturesCount ? `${signaturesCount} validator commit signatures` : 'Consensus proposer'}
+          />
+        </div>
+
+        <div className="card" style={{ padding: 20, marginBottom: 20 }}>
+          <h3 style={{ margin: '0 0 12px' }}>Block Header Details</h3>
+          <div className="kv">
+            <div>Block Hash</div>
+            <div className="mono">
+              {blockHash ? <>{blockHash} <Copy text={blockHash} /></> : '—'}
+            </div>
+
+            <div>Proposer Address</div>
+            <div className="mono">
+              {proposerVal ? (
+                <>
+                  <Link to={to('/validators/' + proposerVal.operator_address)}>{moniker}</Link>{' '}
+                  <span className="muted">({proposerHex})</span> <Copy text={proposerHex} />
+                </>
+              ) : (
+                <>{proposerHex || '—'} {proposerHex && <Copy text={proposerHex} />}</>
+              )}
+            </div>
+
+            <div>App / Block Version</div>
+            <div className="mono">
+              App v{hd.version?.app ?? '0'} · Block v{hd.version?.block ?? '0'}
+            </div>
+
+            <div>Commit Signatures</div>
+            <div className="mono">{signaturesCount} signed · {evidenceCount} evidence</div>
+
+            <div>Validators Hash</div>
+            <div className="mono">
+              {hd.validators_hash ? <>{short(hd.validators_hash, 18)} <Copy text={hd.validators_hash} /></> : '—'}
+            </div>
+
+            <div>Consensus Hash</div>
+            <div className="mono">
+              {hd.consensus_hash ? <>{short(hd.consensus_hash, 18)} <Copy text={hd.consensus_hash} /></> : '—'}
+            </div>
+
+            <div>App State Hash</div>
+            <div className="mono">
+              {hd.app_hash ? <>{short(hd.app_hash, 18)} <Copy text={hd.app_hash} /></> : '—'}
+            </div>
+          </div>
+        </div>
+
+        <h3 style={{ marginBottom: 10 }}>Transactions ({rs.length})</h3>
+        {rs.length ? (
+          <Table
+            head={['Status', 'Tx Hash', 'Messages', 'Gas Used / Wanted']}
+            rows={rs.map(r => [
+              <Pill key="status" ok={r.code === 0} label={r.code === 0 ? 'Success' : `Err ${r.code}`} />,
+              <span key="tx" className="mono">
+                <Link to={to('/tx/' + r.txhash)}>{short(r.txhash, 14)}</Link> <Copy text={r.txhash} />
+              </span>,
+              <span key="msg" className="tag">{types(r).join(', ') || 'Tx'}</span>,
+              <span key="gas" className="mono muted">{Number(r.gas_used || 0).toLocaleString()} / {Number(r.gas_wanted || 0).toLocaleString()}</span>,
+            ])}
+          />
+        ) : (
+          <div className="card" style={{ padding: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <span className="muted">No transactions included in block #{blockNum.toLocaleString()}.</span>
+            <Link to={to('/transactions')} style={{ fontSize: 13 }}>Browse latest network transactions →</Link>
+          </div>
+        )}
+      </>);
+    }}</Load>
   );
 }
 
@@ -1922,10 +2077,11 @@ function formatNsDuration(raw) {
 export function IbcDetail() {
   const { chain, port: rawPort, channel } = useParams();
   const port = rawPort || 'transfer';
-  const [txDir, setTxDir] = useState('OUT');
+  const [txDir, setTxDir] = useState('IN');
+  const [txState, setTxState] = useState({ loading: false, list: [], error: '' });
 
   useEffect(() => {
-    setTxDir('OUT');
+    setTxDir('IN');
   }, [chain, port, channel]);
 
   const s = useApi(async () => {
@@ -1946,13 +2102,6 @@ export function IbcDetail() {
     const cpConnectionId = connRes?.connection?.counterparty?.connection_id || '—';
     const cpClientId = connRes?.connection?.counterparty?.client_id || '—';
 
-    const [outRes, inRes] = await Promise.all([
-      api(`/cosmos/tx/v1beta1/txs?events=${encodeURIComponent(`send_packet.packet_src_channel='${channel}'`)}&order_by=ORDER_BY_DESC&pagination.limit=25`)
-        .catch(() => ({ tx_responses: [] })),
-      api(`/cosmos/tx/v1beta1/txs?events=${encodeURIComponent(`recv_packet.packet_dst_channel='${channel}'`)}&order_by=ORDER_BY_DESC&pagination.limit=25`)
-        .catch(() => ({ tx_responses: [] })),
-    ]);
-
     return {
       ch,
       clientId,
@@ -1960,13 +2109,84 @@ export function IbcDetail() {
       connectionId,
       cpConnectionId,
       cpClientId,
-      outTxs: outRes?.tx_responses || [],
-      inTxs: inRes?.tx_responses || [],
     };
   }, [chain, port, channel]);
 
+  useEffect(() => {
+    let active = true;
+    if (!channel) return () => { active = false; };
+
+    setTxState({ loading: true, list: [], error: '' });
+
+    const eventConds = txDir === 'OUT'
+      ? [
+          `send_packet.packet_src_channel='${channel}'`,
+          `fungible_token_packet.sender EXISTS AND send_packet.packet_src_channel='${channel}'`,
+        ]
+      : [
+          `recv_packet.packet_dst_channel='${channel}'`,
+          `write_acknowledgement.packet_dst_channel='${channel}'`,
+        ];
+
+    const fetchChannelTxs = async () => {
+      for (const expr of eventConds) {
+        const byQuery = await api(
+          `/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(expr)}&order_by=ORDER_BY_DESC&pagination.limit=30`,
+        ).catch(() => null);
+        if (Array.isArray(byQuery?.tx_responses) && byQuery.tx_responses.length > 0) {
+          return byQuery.tx_responses;
+        }
+
+        const byEvents = await api(
+          `/cosmos/tx/v1beta1/txs?events=${encodeURIComponent(expr)}&order_by=ORDER_BY_DESC&pagination.limit=30`,
+        ).catch(() => null);
+        if (Array.isArray(byEvents?.tx_responses) && byEvents.tx_responses.length > 0) {
+          return byEvents.tx_responses;
+        }
+      }
+      return [];
+    };
+
+    fetchChannelTxs()
+      .then(list => {
+        if (!active) return;
+        const dedup = new Map();
+        for (const tx of list) {
+          if (tx?.txhash && !dedup.has(tx.txhash)) dedup.set(tx.txhash, tx);
+        }
+        const sorted = [...dedup.values()].sort((a, b) => Number(b.height || 0) - Number(a.height || 0));
+        setTxState({ loading: false, list: sorted, error: '' });
+      })
+      .catch(err => {
+        if (!active) return;
+        setTxState({ loading: false, list: [], error: err instanceof Error ? err.message : String(err) });
+      });
+
+    return () => { active = false; };
+  }, [chain, channel, txDir]);
+
+  const formatTxMessages = tx => {
+    const msgs = tx?.tx?.body?.messages || [];
+    const names = msgs.map(m => {
+      const raw = String(m?.['@type'] || '').split('.').pop() || 'Tx';
+      return raw.replace(/^Msg/, '');
+    });
+    return names.length ? names.join(', ') : (types(tx).join(', ') || (txDir === 'OUT' ? 'Transfer' : 'RecvPacket'));
+  };
+
+  const formatExactDate = iso => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
+
+  const channelTitle = channel.charAt(0).toUpperCase() + channel.slice(1);
+  const dirTitle = txDir === 'OUT' ? 'Transfer Out' : 'Transfer In';
+
   return (
-    <Load s={s}>{({ ch, clientId, clientState, connectionId, cpConnectionId, cpClientId, outTxs, inTxs }) => {
+    <Load s={s}>{({ ch, clientId, clientState, connectionId, cpConnectionId, cpClientId }) => {
       const cpChainId = clientState.chain_id || 'Unknown';
       const cpPort = ch.counterparty?.port_id || port;
       const cpChannel = ch.counterparty?.channel_id || '—';
@@ -1988,7 +2208,6 @@ export function IbcDetail() {
       const upgradePath = Array.isArray(clientState.upgrade_path) && clientState.upgrade_path.length
         ? clientState.upgrade_path.join(', ')
         : '—';
-      const activeTxs = txDir === 'OUT' ? outTxs : inTxs;
 
       return (<>
         <div className="crumbs" style={{ marginBottom: 12 }}>
@@ -2010,7 +2229,7 @@ export function IbcDetail() {
           <div>
             <div style={{ fontSize: 24, fontWeight: 800 }}>{C.chainId}</div>
             <div className="mono muted" style={{ fontSize: 13, marginTop: 4 }}>
-              {clientId} · {connectionId}
+              {clientId} {connectionId}
             </div>
           </div>
 
@@ -2024,7 +2243,7 @@ export function IbcDetail() {
           <div>
             <div style={{ fontSize: 24, fontWeight: 800 }}>{cpChainId}</div>
             <div className="mono muted" style={{ fontSize: 13, marginTop: 4 }}>
-              {cpConnectionId} · {cpClientId}
+              {cpConnectionId} {cpClientId}
             </div>
           </div>
         </div>
@@ -2072,18 +2291,18 @@ export function IbcDetail() {
               <button
                 type="button"
                 className={txDir === 'OUT' ? 'stake-btn' : 'stake-btn ghost'}
-                style={{ padding: '4px 10px', fontSize: 11 }}
+                style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
                 onClick={() => setTxDir('OUT')}
               >
-                OUT ({outTxs.length})
+                OUT
               </button>
               <button
                 type="button"
                 className={txDir === 'IN' ? 'stake-btn' : 'stake-btn ghost'}
-                style={{ padding: '4px 10px', fontSize: 11 }}
+                style={{ padding: '4px 10px', fontSize: 11, fontWeight: 700 }}
                 onClick={() => setTxDir('IN')}
               >
-                IN ({inTxs.length})
+                IN
               </button>
             </div>,
             <b key="cid" className="mono">{channel}</b>,
@@ -2096,28 +2315,35 @@ export function IbcDetail() {
           ]]}
         />
 
-        <div className="card" style={{ padding: 20, marginTop: 18 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>
-              {txDir === 'OUT' ? `Outgoing IBC Transfers (${channel} → ${cpChannel})` : `Incoming IBC Transfers (${cpChannel} → ${channel})`}
-            </h3>
-            <div className="tabs" style={{ margin: 0 }}>
-              <button type="button" className={txDir === 'OUT' ? 'on' : ''} onClick={() => setTxDir('OUT')}>OUT ({outTxs.length})</button>
-              <button type="button" className={txDir === 'IN' ? 'on' : ''} onClick={() => setTxDir('IN')}>IN ({inTxs.length})</button>
-            </div>
-          </div>
+        <div style={{ marginTop: 22 }}>
+          <h2 style={{ marginBottom: 10 }}>
+            Transactions ({channelTitle} {dirTitle})
+          </h2>
 
-          <Table
-            head={['Status', 'Tx Hash', 'Message', 'Height', 'When']}
-            rows={activeTxs.map(tx => [
-              <Pill key="st" ok={tx.code === 0} label={tx.code === 0 ? 'Success' : 'Failed'} />,
-              <span key="h" className="mono"><Link to={to('/tx/' + tx.txhash)}>{short(tx.txhash, 12)}</Link> <Copy text={tx.txhash} /></span>,
-              <span key="tp" className="tag">{types(tx)[0] || (txDir === 'OUT' ? 'MsgTransfer' : 'MsgRecvPacket')}</span>,
-              <Link key="ht" to={to('/block/' + tx.height)} className="mono">#{tx.height}</Link>,
-              <span key="tm" className="muted">{tx.timestamp ? ago(tx.timestamp) : '—'}</span>,
-            ])}
-            empty={`No ${txDir} IBC transactions retained for ${channel} on this node.`}
-          />
+          {txState.loading ? (
+            <p className="muted" role="status">Querying on-chain IBC {txDir} packets for {channel}…</p>
+          ) : txState.error ? (
+            <p className="err">Query failed: {txState.error}</p>
+          ) : (
+            <Table
+              head={['Height', 'Tx Hash', 'Messages', 'Time']}
+              rows={txState.list.map(tx => [
+                <Link key="ht" to={to('/block/' + tx.height)} className="mono">{tx.height}</Link>,
+                <span key="h" className="mono" style={{ wordBreak: 'break-all' }}>
+                  <Link to={to('/tx/' + tx.txhash)} style={{ color: 'var(--ac)' }}>{tx.txhash}</Link>{' '}
+                  <Copy text={tx.txhash} />
+                </span>,
+                <span key="msg" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span>{formatTxMessages(tx)}</span>
+                  {tx.code === 0
+                    ? <span style={{ color: '#22c55e', fontWeight: 800 }}>✓</span>
+                    : <span style={{ color: '#ef4444', fontWeight: 800 }}>✕</span>}
+                </span>,
+                <span key="tm" className="mono muted">{formatExactDate(tx.timestamp)}</span>,
+              ])}
+              empty={`No ${dirTitle} transactions found on-chain for ${channel}.`}
+            />
+          )}
         </div>
       </>);
     }}</Load>

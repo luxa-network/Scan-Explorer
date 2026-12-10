@@ -509,3 +509,64 @@ nav{align-items:center;gap:4px;flex-shrink:0}
   .gov-tl-rel{grid-column:2;white-space:normal}
   .gov-detail-crumb{align-items:flex-start;flex-direction:column}
 }
+
+/* ===== Header Compact Brand & Larger Chain Logo ===== */
+header {
+  gap: 10px;
+  padding: 10px 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+
+.chain-logo {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: contain;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid color-mix(in srgb, var(--ac) 45%, var(--line));
+  box-shadow: 0 0 14px var(--glow);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.brand:hover .chain-logo {
+  transform: scale(1.06);
+  border-color: var(--ac);
+}
+
+.brand-logo {
+  width: clamp(124px, 11vw, 148px);
+  max-height: 40px;
+  object-fit: contain;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.block-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.block-nav-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
