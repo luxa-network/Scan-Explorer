@@ -217,7 +217,7 @@ function NetworkPicker() {
             <p className="muted">Select Spider Vault or Keplr to continue. The network comes next.</p>
             <div className="wallet-hero">
               <button type="button" className="wallet-card" onClick={() => chooseWallet('luxa')}>
-                <img src="/wallets/luxa_vault.png" alt="" />
+                <img src="/wallets/luxa_vault.svg" alt="" />
                 <b>Spider Vault</b>
                 <span>Official LUXA wallet</span>
                 <em>{hasSpider ? 'Detected' : 'Install extension'}</em>
@@ -259,7 +259,7 @@ function NetworkPicker() {
             <p className="connect-kicker">Good continuation</p>
             <h2>You are ready to continue</h2>
             <div className="connect-ready">
-              <img src={providerPref === 'luxa' ? '/wallets/luxa_vault.png' : '/wallets/keplr.png'} alt="" />
+              <img src={providerPref === 'luxa' ? '/wallets/luxa_vault.svg' : '/wallets/keplr.png'} alt="" />
               {picked.logo && <img src={picked.logo} alt="" />}
               <div>
                 <b>{walletName}</b>

@@ -298,21 +298,31 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
         </div>
       </div>
 
-      <div className="contrib-notice-card" role="note">
-        <div className="contrib-notice-left">
-          <span className="contrib-notice-badge">OPEN SOURCE</span>
-          <span className="contrib-notice-text">
-            Want to list a new Cosmos network? Duplicate chains or promo entries are rejected under our unified standard.
+      <div className="contrib-term" role="note">
+        <div className="contrib-term-bar">
+          <span className="contrib-term-dots" aria-hidden="true">
+            <i className="dot-r" />
+            <i className="dot-y" />
+            <i className="dot-g" />
           </span>
+          <span className="contrib-term-title">luxa@explorer: ~/networks</span>
+          <a
+            href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="contrib-term-link"
+          >
+            CONTRIBUTING.md ↗
+          </a>
         </div>
-        <a
-          href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="contrib-notice-btn"
-        >
-          Contributing Guide ↗
-        </a>
+
+        <div className="contrib-term-body">
+          <span className="contrib-term-prompt">luxa@explorer:~$</span>{' '}
+          <span className="contrib-term-cmd">
+            Want to list a new Cosmos network? Duplicate chains or promo entries are rejected under our unified standard
+          </span>
+          <span className="contrib-term-cursor" aria-hidden="true" />
+        </div>
       </div>
 
       {visible.length === 0 ? (
