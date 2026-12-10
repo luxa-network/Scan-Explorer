@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Link } from 'react-router-dom';
 import { Wallet, LogOut, Copy, User, Repeat, X } from 'lucide-react';
 import { C, chains, fetchWithFallback, getPreferredEndpoint } from './lib.js';
-import { WALLET_PROVIDER_KEY } from './signingClient.js';
+import { WALLET_PROVIDER_KEY, isSpiderWallet } from './signingClient.js';
 
 const Ctx = createContext(null);
 export const useKeplr = () => useContext(Ctx);
@@ -28,7 +28,7 @@ const fmtAmt = (u, d) => {
 };
 
 async function connectSpiderVault(c) {
-  const v = window.luxa;
+  const v = isSpiderWallet(window.luxa) ? window.luxa : (isSpiderWallet(window.keplr) ? window.keplr : window.luxa);
   if (!v) throw new Error('NO_SPIDER');
   let res = null;
   if (typeof v.enable === 'function') res = await v.enable(c.chainId);
@@ -53,7 +53,7 @@ async function connectSpiderVault(c) {
 
 async function connectKeplr(c) {
   const k = window.keplr;
-  if (!k) throw new Error('NO_KEPLR');
+  if (!k || isSpiderWallet(k)) throw new Error('NO_KEPLR');
   try { await k.enable(c.chainId); }
   catch (e) {
     if (!/no chain info/i.test(e?.message || '')) throw e;
@@ -180,8 +180,8 @@ export function KeplrProvider({ children }) {
 
 function NetworkPicker() {
   const { connect, setPicker, busy, providerPref, setProviderPref } = useKeplr();
-  const hasSpider = typeof window !== 'undefined' && Boolean(window.luxa);
-  const hasKeplr = typeof window !== 'undefined' && Boolean(window.keplr);
+  const hasSpider = typeof window !== 'undefined' && (isSpiderWallet(window.luxa) || isSpiderWallet(window.keplr) || Boolean(window.luxa));
+  const hasKeplr = typeof window !== 'undefined' && Boolean(window.keplr) && !isSpiderWallet(window.keplr);
 
   useEffect(() => {
     const k = e => e.key === 'Escape' && setPicker(false);

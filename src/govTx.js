@@ -1,4 +1,4 @@
-import { getSigningClientAndAddress } from './signingClient.js';
+import { broadcastWalletTx } from './signingClient.js';
 import { C } from './lib.js';
 
 const VOTE_TYPE_URLS = {
@@ -23,30 +23,14 @@ export async function sendVoteTx({ proposalId, option, govVersion = 'v1' }) {
   const typeUrl = VOTE_TYPE_URLS[govVersion];
   if (!typeUrl) throw new Error('Unsupported governance API version');
 
-  const { client, address: voter } = await getSigningClientAndAddress(
-    undefined,
-    'Injective uses ethsecp256k1 signing; vote via Keplr Governance.',
-  );
-  try {
-    const message = {
+  return broadcastWalletTx({
+    memo: 'Voted via Scan Explorer',
+    injectiveMessage: 'Injective uses ethsecp256k1 signing; vote via Keplr Governance.',
+    buildMessages: voter => [{
       typeUrl,
-      value: {
-        proposalId: BigInt(id),
-        voter,
-        option,
-      },
-    };
-    const result = await client.signAndBroadcast(
-      voter,
-      [message],
-      'auto',
-      'Voted via Scan Explorer',
-    );
-    if (result.code !== 0) throw new Error(result.rawLog || 'Vote transaction failed');
-    return result.transactionHash;
-  } finally {
-    client.disconnect();
-  }
+      value: { proposalId: BigInt(id), voter, option },
+    }],
+  });
 }
 
 export async function sendSubmitProposalTx({ title, summary, initialDeposit = '0', govVersion = 'v1' }) {
@@ -58,12 +42,10 @@ export async function sendSubmitProposalTx({ title, summary, initialDeposit = '0
   const depositUnits = toBaseUnits(initialDeposit, C.decimals ?? 6);
   const initialDepositCoins = depositUnits > 0n ? [{ denom: C.denom, amount: depositUnits.toString() }] : [];
 
-  const { client, address: proposer } = await getSigningClientAndAddress(
-    undefined,
-    'Injective uses ethsecp256k1 signing; submit proposals via Keplr Governance.',
-  );
-  try {
-    const message = govVersion === 'v1beta1'
+  return broadcastWalletTx({
+    memo: 'Submitted via Scan Explorer',
+    injectiveMessage: 'Injective uses ethsecp256k1 signing; submit proposals via Keplr Governance.',
+    buildMessages: proposer => [govVersion === 'v1beta1'
       ? {
           typeUrl: '/cosmos.gov.v1beta1.MsgSubmitProposal',
           value: {
@@ -86,17 +68,32 @@ export async function sendSubmitProposalTx({ title, summary, initialDeposit = '0
             summary: cleanSummary,
             expedited: false,
           },
-        };
+        }],
+  });
+}
 
-    const result = await client.signAndBroadcast(
-      proposer,
-      [message],
-      'auto',
-      'Submitted via Scan Explorer',
-    );
-    if (result.code !== 0) throw new Error(result.rawLog || 'Proposal submission failed');
-    return result.transactionHash;
-  } finally {
-    client.disconnect();
-  }
+export async function sendDepositTx({ proposalId, amount, govVersion = 'v1' }) {
+  const id = String(proposalId);
+  if (!/^[1-9]\d*$/.test(id)) throw new Error('Invalid proposal ID');
+  const depositUnits = toBaseUnits(amount, C.decimals ?? 6);
+  if (depositUnits <= 0n) throw new Error('Deposit amount must be greater than zero');
+  const typeUrl = govVersion === 'v1beta1'
+    ? '/cosmos.gov.v1beta1.MsgDeposit'
+    : govVersion === 'v1'
+      ? '/cosmos.gov.v1.MsgDeposit'
+      : '';
+  if (!typeUrl) throw new Error('Unsupported governance API version');
+
+  return broadcastWalletTx({
+    memo: 'Deposited via Scan Explorer',
+    injectiveMessage: 'Injective uses ethsecp256k1 signing; deposit via Keplr Governance.',
+    buildMessages: depositor => [{
+      typeUrl,
+      value: {
+        proposalId: BigInt(id),
+        depositor,
+        amount: [{ denom: C.denom, amount: depositUnits.toString() }],
+      },
+    }],
+  });
 }

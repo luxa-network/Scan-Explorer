@@ -6,6 +6,7 @@ import {
   Governance, Account, Ibc, ChainInfo, Contributors,
   BlocksList, TransactionsList, Assets, Parameters, Contracts, ContractDetail,
 } from './pages.jsx';
+import { ProposalDetail } from './proposalDetail.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2,
@@ -113,7 +114,7 @@ function Shell() {
     }
 
     if (/^#\d+$/.test(query)) {
-      nav(`/${C.id}/governance?q=${encodeURIComponent(query.slice(1))}`);
+      nav(`/${C.id}/governance/${query.slice(1)}`);
       setSearchInput('');
       return;
     }
@@ -292,6 +293,7 @@ function Shell() {
             <Route path="/:chain/staking" element={<Staking />} />
             <Route path="/:chain/calculator" element={<StakingCalculator />} />
             <Route path="/:chain/governance" element={<Governance />} />
+            <Route path="/:chain/governance/:id" element={<ProposalDetail />} />
             <Route path="/:chain/account/:addr" element={<Account />} />
             <Route path="/:chain/ibc" element={<Ibc />} />
             <Route path="/:chain/info" element={<ChainInfo />} />

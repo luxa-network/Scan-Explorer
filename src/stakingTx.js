@@ -1,5 +1,5 @@
 import { C } from './lib.js';
-import { getSigningClientAndAddress } from './signingClient.js';
+import { broadcastWalletTx } from './signingClient.js';
 
 export function toBaseUnits(amountStr) {
   const decimals = C.decimals ?? 6;
@@ -28,53 +28,39 @@ export async function sendStakeTx({
   allValidators = [],
   expectedDelegator,
 }) {
-  const { client, address: delegator } = await getSigningClientAndAddress(
-    expectedDelegator,
-    'Injective uses ethsecp256k1 signing; use Keplr native staking for INJ.',
-  );
-  try {
-    if (type === 'claim') {
-      const validators = [...new Set(allValidators.filter(Boolean))];
-      if (!validators.length) throw new Error('No rewards to claim');
-      const messages = validators.map(address => ({
+  if (type === 'claim') {
+    const validators = [...new Set(allValidators.filter(Boolean))];
+    if (!validators.length) throw new Error('No rewards to claim');
+    return broadcastWalletTx({
+      memo: 'Claimed via Scan Explorer',
+      expectedAddress: expectedDelegator,
+      injectiveMessage: 'Injective uses ethsecp256k1 signing; use Keplr native staking for INJ.',
+      buildMessages: delegator => validators.map(address => ({
         typeUrl: '/cosmos.distribution.v1beta1.MsgWithdrawDelegatorReward',
         value: { delegatorAddress: delegator, validatorAddress: address },
-      }));
-      const result = await client.signAndBroadcast(
-        delegator,
-        messages,
-        'auto',
-        'Claimed via Scan Explorer',
-      );
-      if (result.code !== 0) throw new Error(result.rawLog || 'Claim failed');
-      return result.transactionHash;
-    }
+      })),
+    });
+  }
 
-    if (type !== 'delegate' && type !== 'undelegate') {
-      throw new Error('Unsupported staking action');
-    }
-    if (!validatorAddress) throw new Error('Validator address is required');
+  if (type !== 'delegate' && type !== 'undelegate') {
+    throw new Error('Unsupported staking action');
+  }
+  if (!validatorAddress) throw new Error('Validator address is required');
 
-    const typeUrl = type === 'undelegate'
-      ? '/cosmos.staking.v1beta1.MsgUndelegate'
-      : '/cosmos.staking.v1beta1.MsgDelegate';
-    const message = {
+  const typeUrl = type === 'undelegate'
+    ? '/cosmos.staking.v1beta1.MsgUndelegate'
+    : '/cosmos.staking.v1beta1.MsgDelegate';
+  return broadcastWalletTx({
+    memo: type === 'undelegate' ? 'Undelegated via Scan Explorer' : 'Staked via Scan Explorer',
+    expectedAddress: expectedDelegator,
+    injectiveMessage: 'Injective uses ethsecp256k1 signing; use Keplr native staking for INJ.',
+    buildMessages: delegator => [{
       typeUrl,
       value: {
         delegatorAddress: delegator,
         validatorAddress,
         amount: { denom: C.denom, amount: toBaseUnits(amount) },
       },
-    };
-    const result = await client.signAndBroadcast(
-      delegator,
-      [message],
-      'auto',
-      type === 'undelegate' ? 'Undelegated via Scan Explorer' : 'Staked via Scan Explorer',
-    );
-    if (result.code !== 0) throw new Error(result.rawLog || 'Staking transaction failed');
-    return result.transactionHash;
-  } finally {
-    client.disconnect();
-  }
+    }],
+  });
 }

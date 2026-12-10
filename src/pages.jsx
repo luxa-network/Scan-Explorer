@@ -142,7 +142,7 @@ function bech32DecodeWords(addr) {
   }
   return data.slice(0, -6);
 }
-function valoperToAccount(valoper, prefix) {
+export function valoperToAccount(valoper, prefix) {
   try {
     const words = bech32DecodeWords(valoper);
     return words ? bech32Encode(prefix, words) : '';
@@ -2142,7 +2142,7 @@ export function Governance() {
           <div>
             <h2 style={{ margin: 0 }}>Governance — {C.name}</h2>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Browse proposals, submit new proposals, and vote with Spider Vault or Keplr.
+              Browse proposals, submit new proposals, and vote with Spider Vault or Keplr. Open a proposal for parameters, tally, timeline, and votes.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -2244,6 +2244,7 @@ export function Governance() {
                 : null;
               return (
                 <article className="gov-proposal" key={proposal.id}>
+                  <Link to={to(`/governance/${proposal.id}`)} className="gov-proposal-link">
                   <div className="gov-proposal-top">
                     <div className="gov-title-wrap">
                       <span className="gov-id">#{proposal.id}</span>
@@ -2284,6 +2285,7 @@ export function Governance() {
                       Live tally unavailable: {proposal.tallyError}. Showing the proposal's final tally if available.
                     </p>
                   )}
+                  </Link>
 
                   {proposal.status === 'Voting' && (
                     <div className="gov-vote-actions">
