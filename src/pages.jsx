@@ -4,6 +4,7 @@ import { C, chains, BONDED, api, fetchWithFallback, fmt, fmtCompact, short, ago,
 import { Card, Pill, Copy, Table, Load, ValidatorAvatar } from './ui.jsx';
 import { getValidatorLogo } from './validatorLogos.js';
 import { useKeplr } from './keplr.jsx';
+import { ChevronsUpDown, X } from 'lucide-react';
 
 const UPTIME_PER_PAGE = 20;
 const VALIDATORS_PER_PAGE = 20;
@@ -251,6 +252,69 @@ async function probeChainOnChain(chain) {
   return caps;
 }
 
+const TERM_NOTICE_TEXT =
+  'Want to list a new Cosmos network? Duplicate chains or promo entries are rejected under our unified standard.';
+
+function TerminalContributorNotice() {
+  const [typed, setTyped] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer = null;
+
+    const runLoop = idx => {
+      if (cancelled) return;
+      if (idx <= TERM_NOTICE_TEXT.length) {
+        setTyped(TERM_NOTICE_TEXT.slice(0, idx));
+        timer = setTimeout(() => runLoop(idx + 1), 26);
+      } else {
+        timer = setTimeout(() => {
+          if (!cancelled) {
+            setTyped('');
+            timer = setTimeout(() => runLoop(1), 350);
+          }
+        }, 4500);
+      }
+    };
+
+    runLoop(0);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <div className="contrib-term" role="note">
+      <div className="contrib-term-bar">
+        <span className="contrib-term-dots" aria-hidden="true">
+          <i className="dot-r" />
+          <i className="dot-y" />
+          <i className="dot-g" />
+        </span>
+        <span className="contrib-term-title">luxa@explorer: ~/networks</span>
+        <a
+          href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="gooey-cta"
+          title="Open CONTRIBUTING.md on GitHub"
+        >
+          <span className="gooey-cta-main">CONTRIBUTING.MD</span>
+          <span className="gooey-cta-bridge" aria-hidden="true" />
+          <span className="gooey-cta-orb" aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div className="contrib-term-body">
+        <span className="contrib-term-prompt">luxa@explorer:~$</span>{' '}
+        <span className="contrib-term-cmd">{typed}</span>
+        <span className="contrib-term-cursor" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
 export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
   const [tab, setTab] = useState('All');
   const [capsMap, setCapsMap] = useState(() => {
@@ -285,45 +349,38 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
             Select a network to stake directly with Keplr or open its block explorer
           </p>
         </div>
-        <div className="gov-tabs">
-          <button type="button" className={tab === 'All' ? 'gov-tab active' : 'gov-tab'} onClick={() => setTab('All')}>
-            All ({networkList.length})
-          </button>
-          <button type="button" className={tab === 'mainnet' ? 'gov-tab active' : 'gov-tab'} onClick={() => setTab('mainnet')}>
-            Mainnet ({mainnets.length})
-          </button>
-          <button type="button" className={tab === 'testnet' ? 'gov-tab active' : 'gov-tab'} onClick={() => setTab('testnet')}>
-            Testnet ({testnets.length})
-          </button>
+        <div className="net-select-box">
+          <label htmlFor="net-filter-select" className="net-select-label">Network</label>
+          <div className="net-select-field">
+            <select
+              id="net-filter-select"
+              value={tab}
+              onChange={e => setTab(e.target.value)}
+              aria-label="Filter networks by type"
+            >
+              <option value="All">All Networks ({networkList.length})</option>
+              <option value="mainnet">Mainnet ({mainnets.length})</option>
+              <option value="testnet">Testnet ({testnets.length})</option>
+            </select>
+            <div className="net-select-icons">
+              {tab !== 'All' && (
+                <button
+                  type="button"
+                  className="net-select-clear"
+                  onClick={() => setTab('All')}
+                  aria-label="Reset network filter"
+                  title="Show All Networks"
+                >
+                  <X size={14} />
+                </button>
+              )}
+              <ChevronsUpDown size={15} className="net-select-chev" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="contrib-term" role="note">
-        <div className="contrib-term-bar">
-          <span className="contrib-term-dots" aria-hidden="true">
-            <i className="dot-r" />
-            <i className="dot-y" />
-            <i className="dot-g" />
-          </span>
-          <span className="contrib-term-title">luxa@explorer: ~/networks</span>
-          <a
-            href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="contrib-term-link"
-          >
-            CONTRIBUTING.md ↗
-          </a>
-        </div>
-
-        <div className="contrib-term-body">
-          <span className="contrib-term-prompt">luxa@explorer:~$</span>{' '}
-          <span className="contrib-term-cmd">
-            Want to list a new Cosmos network? Duplicate chains or promo entries are rejected under our unified standard
-          </span>
-          <span className="contrib-term-cursor" aria-hidden="true" />
-        </div>
-      </div>
+      <TerminalContributorNotice />
 
       {visible.length === 0 ? (
         <div className="empty-net">
@@ -987,7 +1044,19 @@ export function Validators() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Link to={to('/uptime')} className="stake-btn ghost" style={{ textDecoration: 'none' }}>Live Uptime →</Link>
+            <Link to={to('/uptime')} className="status-tile-card" title="View live validator block signatures">
+              <span className="status-signal-bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="status-tile-copy">
+                <strong>Uptime</strong>
+                <small>Live commit signatures</small>
+              </span>
+            </Link>
             <Link to={to('/calculator')} className="stake-btn ghost" style={{ textDecoration: 'none' }}>Staking Calculator →</Link>
           </div>
         </div>
