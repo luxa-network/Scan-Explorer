@@ -52,6 +52,119 @@ function LuxaVideoAdBanner() {
   );
 }
 
+const HERO_HOME_WORDS = [
+  'Cosmos networks',
+  'sovereign L1 chains',
+  'IBC relayers & channels',
+  'validators & governance',
+];
+
+const HERO_CHAIN_WORDS = [
+  'any block & tx hash',
+  'validators & uptime',
+  'IBC packets & channels',
+  'on-chain proposals',
+];
+
+function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }) {
+  const words = isRoot ? HERO_HOME_WORDS : HERO_CHAIN_WORDS;
+  const [wordIdx, setWordIdx] = useState(0);
+  const [subIdx, setSubIdx] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setWordIdx(0);
+    setSubIdx(0);
+    setDeleting(false);
+  }, [isRoot, chain.id]);
+
+  useEffect(() => {
+    const currentWord = words[wordIdx % words.length];
+    let delay = deleting ? 32 : 55;
+
+    if (!deleting && subIdx === currentWord.length) {
+      delay = 1800;
+    } else if (deleting && subIdx === 0) {
+      delay = 280;
+    }
+
+    const timer = setTimeout(() => {
+      if (!deleting && subIdx < currentWord.length) {
+        setSubIdx(s => s + 1);
+      } else if (!deleting && subIdx === currentWord.length) {
+        setDeleting(true);
+      } else if (deleting && subIdx > 0) {
+        setSubIdx(s => s - 1);
+      } else {
+        setDeleting(false);
+        setWordIdx(w => (w + 1) % words.length);
+      }
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [subIdx, deleting, wordIdx, words]);
+
+  const currentText = words[wordIdx % words.length].slice(0, subIdx);
+
+  return (
+    <section className="hero hero-pro">
+      {isRoot ? (
+        <>
+          <h1>
+            Explore
+            <span className="hero-type-line">
+              <span className="hero-grad">{currentText}</span>
+              <span className="hero-caret" aria-hidden="true" />
+            </span>
+          </h1>
+
+          <p className="hero-kicker">
+            <span className="hk-purple">Zero-backend</span> indexing,{' '}
+            <span className="hk-amber">real-time</span> telemetry,{' '}
+            <span className="hk-cyan">multi-chain IBC</span> &amp;{' '}
+            <span className="hk-green">non-custodial</span> staking.
+          </p>
+
+          <p className="hero-desc">
+            Scan Explorer connects directly to sovereign RPC and LCD endpoints across the Interchain. Inspect live blocks, verify IBC packet flows, compare validator commissions, and delegate directly with Keplr or Spider Vault.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1>
+            Search {chain.name}
+            <span className="hero-type-line">
+              <span className="hero-grad">{currentText}</span>
+              <span className="hero-caret" aria-hidden="true" />
+            </span>
+          </h1>
+
+          <p className="hero-kicker">
+            <span className="hk-purple">Live</span> block stream,{' '}
+            <span className="hk-amber">verified</span> consensus data,{' '}
+            <span className="hk-cyan">IBC</span> tracking &amp;{' '}
+            <span className="hk-green">instant</span> wallet lookup.
+          </p>
+
+          <p className="hero-desc">
+            Direct on-chain telemetry for <strong>{chain.chainId}</strong> ({chain.display}). Query blocks, transactions, smart contracts, validator uptime, and governance proposals in real time — no account or API key required.
+          </p>
+
+          <form onSubmit={handleSearch} className="hero-search-form">
+            <input
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder={`Block height, 64-char tx hash, ${chain.prefix}1… wallet, ${chain.prefix}valoper1…, or #proposal`}
+              autoComplete="off"
+            />
+            <button type="submit">Search</button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Shell() {
   const nav = useNavigate();
   const { pathname } = useLocation();
@@ -259,20 +372,15 @@ function Shell() {
 
       <LuxaVideoAdBanner />
 
-      <section className={'hero' + (seg.length > 1 ? ' mini' : '')}>
-        {seg.length === 0 ? (<>
-          <h1>Explore <span>Cosmos</span> networks</h1>
-          <p>Pick a network to browse blocks, transactions and validators.</p>
-        </>) : (<>
-          <h1>Explore the <span>{C.name}</span> blockchain</h1>
-          <p>Search any block, transaction, validator, proposal or wallet. No account needed.</p>
-        </>)}
-        {seg.length > 0 && !unknown && seg.length <= 1 && (
-          <form onSubmit={handleSearch}>
-            <input value={searchInput} onChange={e => setSearchInput(e.target.value)} placeholder={`Block, tx hash, ${C.prefix}1… account, ${C.prefix}valoper1… validator, #proposal, or name`} autoComplete="off" />
-            <button>Search</button>
-          </form>)}
-      </section>
+      {!unknown && seg.length <= 1 && (
+        <HeroBanner
+          isRoot={seg.length === 0}
+          chain={C}
+          searchInput={searchInput}
+          setSearchInput={setSearchInput}
+          handleSearch={handleSearch}
+        />
+      )}
 
       <main>
         {unknown ? <p>Network not found. <Link to="/">See all networks</Link></p> : (

@@ -1189,3 +1189,83 @@ nav {
 [data-theme="light"] .val-share {
   color: #0369a1;
 }
+
+/* ===== Hero Pro Typewriter & Multi-Color Kicker (Dark & Light) ===== */
+.hero.hero-pro {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 54px 20px 30px;
+  text-align: center;
+}
+
+.hero.hero-pro h1 {
+  margin: 0;
+  font-size: clamp(32px, 5.2vw, 54px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--tx);
+}
+
+.hero-type-line {
+  display: block;
+  min-height: 1.18em;
+  margin-top: 2px;
+}
+
+.hero-grad {
+  background: linear-gradient(90deg, var(--ac), var(--bl));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-caret {
+  display: inline-block;
+  width: 3px;
+  height: 0.88em;
+  margin-left: 4px;
+  vertical-align: -0.08em;
+  border-radius: 2px;
+  background: var(--tx);
+  animation: heroCaretBlink 0.9s steps(2, start) infinite;
+}
+
+@keyframes heroCaretBlink {
+  to { visibility: hidden; }
+}
+
+.hero-kicker {
+  margin: 18px auto 12px;
+  font-size: clamp(16px, 2.2vw, 20px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tx);
+}
+
+.hk-purple { color: #a78bfa; }
+.hk-amber  { color: #fbbf24; }
+.hk-cyan   { color: #38bdf8; }
+.hk-green  { color: #34d399; }
+
+.hero-desc {
+  max-width: 680px;
+  margin: 0 auto 26px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--mut);
+}
+
+.hero-desc strong {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.hero-search-form {
+  max-width: 680px;
+}
+
+[data-theme="light"] .hk-purple { color: #6d28d9; }
+[data-theme="light"] .hk-amber  { color: #b45309; }
+[data-theme="light"] .hk-cyan   { color: #0369a1; }
+[data-theme="light"] .hk-green  { color: #047857; }
