@@ -298,17 +298,30 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
         </div>
       </div>
 
-      <p className="err" role="note" style={{ margin: '0 0 16px' }}>
-        Only non-existing chains are accepted. Duplicate chains or custom promotional entries are rejected — every network and contributor follows the same unified standard.
-      </p>
+      <div className="contrib-notice-card" role="note">
+        <div className="contrib-notice-left">
+          <span className="contrib-notice-badge">OPEN SOURCE</span>
+          <span className="contrib-notice-text">
+            Want to list a new Cosmos network? Duplicate chains or promo entries are rejected under our unified standard.
+          </span>
+        </div>
+        <a
+          href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="contrib-notice-btn"
+        >
+          Contributing Guide ↗
+        </a>
+      </div>
 
       {visible.length === 0 ? (
         <div className="empty-net">
           <p style={{ margin: 0, fontWeight: 700 }}>No testnet networks configured yet</p>
           <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>
             Want to add a Cosmos testnet? Open a Pull Request on{' '}
-            <a href="https://github.com/luxaecosystem/luxa-explorer" target="_blank" rel="noreferrer">
-              luxaecosystem/luxa-explorer
+            <a href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+              Contributing Guide
             </a>{' '}
             and add an entry with <code>"type": "testnet"</code> to <code>chains.json</code>.
           </p>
