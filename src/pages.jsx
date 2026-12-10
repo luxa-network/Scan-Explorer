@@ -172,8 +172,106 @@ function hexToBech32(hex, hrp) {
   }
 }
 
+const chainCapsCache = new Map();
+
+async function probeChainOnChain(chain) {
+  if (chainCapsCache.has(chain.id)) return chainCapsCache.get(chain.id);
+
+  const lcds = [
+    ...(Array.isArray(chain.lcds) ? chain.lcds : []),
+    ...(Array.isArray(chain.lcdFallbacks) ? chain.lcdFallbacks : []),
+    ...(chain.lcd ? [chain.lcd] : []),
+  ].filter(Boolean);
+  const rpcs = [
+    ...(Array.isArray(chain.rpcs) ? chain.rpcs : []),
+    ...(Array.isArray(chain.rpcFallbacks) ? chain.rpcFallbacks : []),
+    ...(chain.rpc ? [chain.rpc] : []),
+  ].filter(Boolean);
+
+  const probeLcd = async path => {
+    for (const base of lcds) {
+      const clean = String(base).replace(/\/+$/, '');
+      if (!clean) continue;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const res = await fetch(`${clean}${path}`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) return await res.json();
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  };
+
+  const probeRpc = async () => {
+    for (const base of rpcs) {
+      const clean = String(base).replace(/\/+$/, '');
+      if (!clean) continue;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const res = await fetch(`${clean}/status`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const json = await res.json();
+          const syncInfo = json?.result?.sync_info;
+          if (syncInfo && syncInfo.catching_up !== true) return true;
+        }
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+    return false;
+  };
+
+  const [wasmRes, ethermintEvm, evmosEvm, ibcRes, rpcOk] = await Promise.all([
+    probeLcd('/cosmwasm/wasm/v1/code?pagination.limit=1'),
+    probeLcd('/ethermint/evm/v1/params'),
+    probeLcd('/evmos/evm/v1/params'),
+    probeLcd('/ibc/apps/transfer/v1/params'),
+    probeRpc(),
+  ]);
+
+  const caps = {
+    loading: false,
+    wasm: Boolean(wasmRes && Array.isArray(wasmRes.code_infos)),
+    evm: Boolean(
+      ethermintEvm?.params ||
+      evmosEvm?.params ||
+      chain.evm === true ||
+      chain.accountType === 'ethermint' ||
+      String(chain.coinType || '') === '60'
+    ),
+    ibc: Boolean(ibcRes?.params),
+    rpc: Boolean(rpcOk),
+  };
+  chainCapsCache.set(chain.id, caps);
+  return caps;
+}
+
 export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
   const [tab, setTab] = useState('All');
+  const [capsMap, setCapsMap] = useState(() => {
+    const init = {};
+    for (const c of networkList) {
+      if (chainCapsCache.has(c.id)) init[c.id] = chainCapsCache.get(c.id);
+    }
+    return init;
+  });
+
+  useEffect(() => {
+    let active = true;
+    networkList.forEach(chain => {
+      if (chainCapsCache.has(chain.id)) return;
+      probeChainOnChain(chain).then(caps => {
+        if (active) setCapsMap(prev => ({ ...prev, [chain.id]: caps }));
+      });
+    });
+    return () => { active = false; };
+  }, [networkList]);
+
   const mainnets = networkList.filter(chain => (chain.type || 'mainnet') === 'mainnet');
   const testnets = networkList.filter(chain => chain.type === 'testnet');
   const visible = tab === 'mainnet' ? mainnets : tab === 'testnet' ? testnets : networkList;
@@ -188,25 +286,13 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
           </p>
         </div>
         <div className="gov-tabs">
-          <button
-            type="button"
-            className={tab === 'All' ? 'gov-tab active' : 'gov-tab'}
-            onClick={() => setTab('All')}
-          >
+          <button type="button" className={tab === 'All' ? 'gov-tab active' : 'gov-tab'} onClick={() => setTab('All')}>
             All ({networkList.length})
           </button>
-          <button
-            type="button"
-            className={tab === 'mainnet' ? 'gov-tab active' : 'gov-tab'}
-            onClick={() => setTab('mainnet')}
-          >
+          <button type="button" className={tab === 'mainnet' ? 'gov-tab active' : 'gov-tab'} onClick={() => setTab('mainnet')}>
             Mainnet ({mainnets.length})
           </button>
-          <button
-            type="button"
-            className={tab === 'testnet' ? 'gov-tab active' : 'gov-tab'}
-            onClick={() => setTab('testnet')}
-          >
+          <button type="button" className={tab === 'testnet' ? 'gov-tab active' : 'gov-tab'} onClick={() => setTab('testnet')}>
             Testnet ({testnets.length})
           </button>
         </div>
@@ -230,8 +316,10 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
       ) : (
         <div className="qstake-grid">
           {visible.map(chain => {
-            const hasWasm = chain.id === 'luxa' || chain.id === 'osmosis';
             const isTestnet = chain.type === 'testnet';
+            const caps = capsMap[chain.id] || { loading: true, wasm: false, evm: false, ibc: false, rpc: false };
+            const isHybrid = caps.evm && (caps.wasm || caps.ibc);
+
             return (
               <div key={chain.id} className="qstake-card">
                 {isTestnet && <span className="qstake-badge-test">Testnet</span>}
@@ -265,12 +353,21 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
                   </Link>
                 </div>
 
-                <div className="qstake-meta">
-                  <span className={hasWasm ? 'qstake-tag on' : 'qstake-tag'}>wasm</span>
+                <div
+                  className="qstake-meta"
+                  title={caps.loading ? 'Probing on-chain modules…' : isHybrid ? 'Hybrid EVM + Cosmos SDK' : 'On-chain verified modules'}
+                >
+                  {caps.evm && (
+                    <>
+                      <span className="qstake-tag on">evm</span>
+                      <span>/</span>
+                    </>
+                  )}
+                  <span className={caps.wasm ? 'qstake-tag on' : 'qstake-tag'}>wasm</span>
                   <span>/</span>
-                  <span className="qstake-tag on">ibc</span>
+                  <span className={caps.ibc ? 'qstake-tag on' : 'qstake-tag'}>ibc</span>
                   <span>/</span>
-                  <span className="qstake-tag on">rpc</span>
+                  <span className={caps.rpc ? 'qstake-tag on' : 'qstake-tag'}>rpc</span>
                 </div>
               </div>
             );
@@ -1753,7 +1850,14 @@ export function Ibc() {
             const note = C.ibcNotes?.[channelId] || '';
 
             return [
-              <b className="ibc-ch">{channelLabel}</b>,
+              <Link
+                key="channel"
+                to={to(`/ibc/${encodeURIComponent(port || 'transfer')}/${encodeURIComponent(channelId)}`)}
+                className="ibc-ch"
+                style={{ color: 'var(--ac)', fontWeight: 700, textDecoration: 'none' }}
+              >
+                {channelLabel}
+              </Link>,
               <span className="ibc-port" title={port || undefined}>
                 <code>{isLongPort ? short(port, 14) : portLabel}</code>
                 {isLongPort && <Copy text={port} />}
@@ -1798,6 +1902,222 @@ export function Ibc() {
               Next →
             </button>
           </div>
+        </div>
+      </>);
+    }}</Load>
+  );
+}
+
+function formatNsDuration(raw) {
+  if (!raw) return '—';
+  const match = /^(\d+)(?:\.\d+)?s$/i.exec(String(raw).trim());
+  const sec = match ? Number(match[1]) : Number(raw) / 1e9;
+  if (!Number.isFinite(sec) || sec <= 0) return String(raw);
+  if (sec % 86400 === 0) return `${sec / 86400} Days`;
+  if (sec >= 86400) return `${(sec / 86400).toFixed(2).replace(/\.?0+$/, '')} Days`;
+  if (sec >= 60) return `${sec / 60} Mins`;
+  return `${sec}s`;
+}
+
+export function IbcDetail() {
+  const { chain, port: rawPort, channel } = useParams();
+  const port = rawPort || 'transfer';
+  const [txDir, setTxDir] = useState('OUT');
+
+  useEffect(() => {
+    setTxDir('OUT');
+  }, [chain, port, channel]);
+
+  const s = useApi(async () => {
+    need(channel, /^[a-z0-9-]{2,40}$/i);
+    need(port, /^[a-z0-9._-]{2,80}$/i);
+
+    const [chRes, csRes, connRes] = await Promise.all([
+      api(`/ibc/core/channel/v1/channels/${encodeURIComponent(channel)}/ports/${encodeURIComponent(port)}`),
+      api(`/ibc/core/channel/v1/channels/${encodeURIComponent(channel)}/ports/${encodeURIComponent(port)}/client_state`).catch(() => null),
+      api(`/ibc/core/channel/v1/channels/${encodeURIComponent(channel)}/ports/${encodeURIComponent(port)}/connection`).catch(() => null),
+    ]);
+
+    const ch = chRes?.channel || {};
+    const identifiedClient = csRes?.identified_client_state || {};
+    const clientState = identifiedClient.client_state || {};
+    const clientId = identifiedClient.client_id || connRes?.connection?.client_id || '—';
+    const connectionId = ch.connection_hops?.[0] || connRes?.connection_id || '—';
+    const cpConnectionId = connRes?.connection?.counterparty?.connection_id || '—';
+    const cpClientId = connRes?.connection?.counterparty?.client_id || '—';
+
+    const [outRes, inRes] = await Promise.all([
+      api(`/cosmos/tx/v1beta1/txs?events=${encodeURIComponent(`send_packet.packet_src_channel='${channel}'`)}&order_by=ORDER_BY_DESC&pagination.limit=25`)
+        .catch(() => ({ tx_responses: [] })),
+      api(`/cosmos/tx/v1beta1/txs?events=${encodeURIComponent(`recv_packet.packet_dst_channel='${channel}'`)}&order_by=ORDER_BY_DESC&pagination.limit=25`)
+        .catch(() => ({ tx_responses: [] })),
+    ]);
+
+    return {
+      ch,
+      clientId,
+      clientState,
+      connectionId,
+      cpConnectionId,
+      cpClientId,
+      outTxs: outRes?.tx_responses || [],
+      inTxs: inRes?.tx_responses || [],
+    };
+  }, [chain, port, channel]);
+
+  return (
+    <Load s={s}>{({ ch, clientId, clientState, connectionId, cpConnectionId, cpClientId, outTxs, inTxs }) => {
+      const cpChainId = clientState.chain_id || 'Unknown';
+      const cpPort = ch.counterparty?.port_id || port;
+      const cpChannel = ch.counterparty?.channel_id || '—';
+      const trustLevel = clientState.trust_level
+        ? `${clientState.trust_level.numerator}/${clientState.trust_level.denominator}`
+        : '—';
+      const frozenHeight = clientState.frozen_height
+        ? JSON.stringify({
+            Revision_number: String(clientState.frozen_height.revision_number ?? '0'),
+            Revision_height: String(clientState.frozen_height.revision_height ?? '0'),
+          })
+        : '—';
+      const latestHeight = clientState.latest_height
+        ? JSON.stringify({
+            Revision_number: String(clientState.latest_height.revision_number ?? '0'),
+            Revision_height: String(clientState.latest_height.revision_height ?? '0'),
+          })
+        : '—';
+      const upgradePath = Array.isArray(clientState.upgrade_path) && clientState.upgrade_path.length
+        ? clientState.upgrade_path.join(', ')
+        : '—';
+      const activeTxs = txDir === 'OUT' ? outTxs : inTxs;
+
+      return (<>
+        <div className="crumbs" style={{ marginBottom: 12 }}>
+          <Link to={to('/ibc')}>IBC Channels</Link> / <span>{channel}</span>
+        </div>
+
+        <div
+          className="card"
+          style={{
+            padding: '24px 20px',
+            marginBottom: 18,
+            display: 'grid',
+            gridTemplateColumns: '1fr auto 1fr',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: 16,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 24, fontWeight: 800 }}>{C.chainId}</div>
+            <div className="mono muted" style={{ fontSize: 13, marginTop: 4 }}>
+              {clientId} · {connectionId}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 20, color: 'var(--ac)' }}>⇄</span>
+            <span className={ch.state === 'STATE_OPEN' ? 'pill ok' : 'pill bad'}>
+              {ch.state || 'UNKNOWN'}
+            </span>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 24, fontWeight: 800 }}>{cpChainId}</div>
+            <div className="mono muted" style={{ fontSize: 13, marginTop: 4 }}>
+              {cpConnectionId} · {cpClientId}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+          <h2 style={{ margin: 0 }}>IBC Client</h2>
+          <code className="muted" style={{ fontSize: 13 }}>
+            {clientState['@type'] || '/ibc.lightclients.tendermint.v1.ClientState'}
+          </code>
+        </div>
+
+        <div className="params-grid" style={{ marginBottom: 20 }}>
+          <div className="card">
+            <div className="card-top"><small>Trust Parameters</small><span className="card-badge">ICS-07</span></div>
+            <div className="param-row"><span>Trust Level</span><b>{trustLevel}</b></div>
+            <div className="param-row"><span>Trusting Period</span><b>{formatNsDuration(clientState.trusting_period)}</b></div>
+            <div className="param-row"><span>Unbonding Period</span><b>{formatNsDuration(clientState.unbonding_period)}</b></div>
+            <div className="param-row"><span>Max Clock Drift</span><b>{formatNsDuration(clientState.max_clock_drift)}</b></div>
+            <div className="param-row"><span>Frozen Height</span><code style={{ fontSize: 11.5 }}>{frozenHeight}</code></div>
+            <div className="param-row"><span>Latest Height</span><code style={{ fontSize: 11.5 }}>{latestHeight}</code></div>
+          </div>
+
+          <div className="card">
+            <div className="card-top"><small>Upgrade Parameters</small><span className="card-badge">Client State</span></div>
+            <div className="param-row">
+              <span>Allow Update After Expiry</span>
+              <b>{clientState.allow_update_after_expiry === undefined ? '—' : (clientState.allow_update_after_expiry ? 'True' : 'False')}</b>
+            </div>
+            <div className="param-row">
+              <span>Allow Update After Misbehaviour</span>
+              <b>{clientState.allow_update_after_misbehaviour === undefined ? '—' : (clientState.allow_update_after_misbehaviour ? 'True' : 'False')}</b>
+            </div>
+            <div className="param-row">
+              <span>Upgrade Path</span>
+              <code style={{ fontSize: 12 }}>{upgradePath}</code>
+            </div>
+          </div>
+        </div>
+
+        <h2 style={{ marginBottom: 10 }}>Channels</h2>
+        <Table
+          head={['Txs', 'Channel Id', 'Port Id', 'State', 'Counterparty', 'Hops', 'Version', 'Ordering']}
+          rows={[[
+            <div key="txs" style={{ display: 'inline-flex', gap: 6 }}>
+              <button
+                type="button"
+                className={txDir === 'OUT' ? 'stake-btn' : 'stake-btn ghost'}
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                onClick={() => setTxDir('OUT')}
+              >
+                OUT ({outTxs.length})
+              </button>
+              <button
+                type="button"
+                className={txDir === 'IN' ? 'stake-btn' : 'stake-btn ghost'}
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                onClick={() => setTxDir('IN')}
+              >
+                IN ({inTxs.length})
+              </button>
+            </div>,
+            <b key="cid" className="mono">{channel}</b>,
+            <code key="pid">{port}</code>,
+            <span key="st" className={ch.state === 'STATE_OPEN' ? 'pill ok' : 'pill bad'}>{ch.state || '—'}</span>,
+            <code key="cp">{cpPort}/{cpChannel}</code>,
+            <code key="hp">{connectionId}</code>,
+            <code key="vr">{ch.version || 'ics20-1'}</code>,
+            <span key="or" className="mono">{ch.ordering || 'ORDER_UNORDERED'}</span>,
+          ]]}
+        />
+
+        <div className="card" style={{ padding: 20, marginTop: 18 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
+            <h3 style={{ margin: 0 }}>
+              {txDir === 'OUT' ? `Outgoing IBC Transfers (${channel} → ${cpChannel})` : `Incoming IBC Transfers (${cpChannel} → ${channel})`}
+            </h3>
+            <div className="tabs" style={{ margin: 0 }}>
+              <button type="button" className={txDir === 'OUT' ? 'on' : ''} onClick={() => setTxDir('OUT')}>OUT ({outTxs.length})</button>
+              <button type="button" className={txDir === 'IN' ? 'on' : ''} onClick={() => setTxDir('IN')}>IN ({inTxs.length})</button>
+            </div>
+          </div>
+
+          <Table
+            head={['Status', 'Tx Hash', 'Message', 'Height', 'When']}
+            rows={activeTxs.map(tx => [
+              <Pill key="st" ok={tx.code === 0} label={tx.code === 0 ? 'Success' : 'Failed'} />,
+              <span key="h" className="mono"><Link to={to('/tx/' + tx.txhash)}>{short(tx.txhash, 12)}</Link> <Copy text={tx.txhash} /></span>,
+              <span key="tp" className="tag">{types(tx)[0] || (txDir === 'OUT' ? 'MsgTransfer' : 'MsgRecvPacket')}</span>,
+              <Link key="ht" to={to('/block/' + tx.height)} className="mono">#{tx.height}</Link>,
+              <span key="tm" className="muted">{tx.timestamp ? ago(tx.timestamp) : '—'}</span>,
+            ])}
+            empty={`No ${txDir} IBC transactions retained for ${channel} on this node.`}
+          />
         </div>
       </>);
     }}</Load>

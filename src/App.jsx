@@ -3,7 +3,7 @@ import { HashRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } fr
 import { C, chains, selectChain } from './lib.js';
 import {
   Networks, Home, Block, Tx, Validators, ValidatorDetail, Uptime, Staking, StakingCalculator,
-  Governance, Account, Ibc, ChainInfo, Contributors,
+  Governance, Account, Ibc, IbcDetail, ChainInfo, Contributors,
   BlocksList, TransactionsList, Assets, Parameters, Contracts, ContractDetail,
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
@@ -296,6 +296,8 @@ function Shell() {
             <Route path="/:chain/governance/:id" element={<ProposalDetail />} />
             <Route path="/:chain/account/:addr" element={<Account />} />
             <Route path="/:chain/ibc" element={<Ibc />} />
+            <Route path="/:chain/ibc/:port/:channel" element={<IbcDetail />} />
+            <Route path="/:chain/ibc/:channel" element={<IbcDetail />} />
             <Route path="/:chain/info" element={<ChainInfo />} />
             <Route path="/:chain/contributors" element={<Contributors />} />
             <Route path="*" element={<p>Page not found.</p>} />
