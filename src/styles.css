@@ -1148,3 +1148,44 @@ nav {
   color: #00ffcc;
   background: rgba(0, 255, 204, 0.1);
 }
+
+/* ===== Light Theme Fix: Latest Blocks & Contributors ===== */
+[data-theme="light"] .blocks-box thead th {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+[data-theme="light"] .blk-link {
+  color: #047857;
+}
+
+[data-theme="light"] .blk-link:hover {
+  color: #05916f;
+  text-shadow: none;
+}
+
+[data-theme="light"] .blk-time {
+  color: #475569;
+}
+
+[data-theme="light"] .prop-code {
+  color: #0369a1;
+  background: #e0f2fe;
+  border-color: #bae6fd;
+}
+
+[data-theme="light"] .anode-section-title {
+  color: #0b1b2e;
+}
+
+[data-theme="light"] .anode-section-sub {
+  color: #475569;
+}
+
+[data-theme="light"] .anode-scan-logo {
+  filter: drop-shadow(0 2px 5px rgba(11, 27, 46, 0.55)) contrast(1.15);
+}
+
+[data-theme="light"] .val-share {
+  color: #0369a1;
+}
