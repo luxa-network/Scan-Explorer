@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, LogOut, Copy, User, Repeat, X, Search, ArrowLeft } from 'lucide-react';
+import { Wallet, LogOut, Copy, User, Repeat, X, Search, ArrowLeft, Usb, Bluetooth } from 'lucide-react';
 import { C, chains, fetchWithFallback, getPreferredEndpoint } from './lib.js';
 import { WALLET_PROVIDER_KEY, isSpiderWallet } from './signingClient.js';
+import { connectLedgerUsb, connectLedgerBle, disconnectLedger } from './ledger.js';
 
 const Ctx = createContext(null);
 export const useKeplr = () => useContext(Ctx);
@@ -26,6 +27,13 @@ const fmtAmt = (u, d) => {
   const base = 10n ** BigInt(d), b = BigInt(u), f = b % base;
   return (b / base).toLocaleString() + (f ? '.' + String(f).padStart(d, '0').replace(/0+$/, '').slice(0, 4) : '');
 };
+
+function getWalletMeta(provider) {
+  if (provider === 'luxa') return { name: 'Spider Vault', icon: '/wallets/luxa_vault.svg', isLedger: false };
+  if (provider === 'ledger-usb') return { name: 'Ledger (USB)', icon: null, isLedger: 'usb' };
+  if (provider === 'ledger-ble') return { name: 'Ledger (Bluetooth)', icon: null, isLedger: 'ble' };
+  return { name: 'Keplr', icon: '/wallets/keplr.png', isLedger: false };
+}
 
 async function connectSpiderVault(c) {
   const v = isSpiderWallet(window.luxa) ? window.luxa : (isSpiderWallet(window.keplr) ? window.keplr : window.luxa);
@@ -71,6 +79,8 @@ async function connectKeplr(c) {
 async function connectWallet(c, preferred) {
   const chosen = preferred || (window.luxa && !window.keplr ? 'luxa' : 'keplr');
   if (chosen === 'luxa') return connectSpiderVault(c);
+  if (chosen === 'ledger-usb') return connectLedgerUsb(c);
+  if (chosen === 'ledger-ble') return connectLedgerBle(c);
   return connectKeplr(c);
 }
 
@@ -82,7 +92,7 @@ export function KeplrProvider({ children }) {
   const [providerPref, setProviderPref] = useState(() => {
     try {
       const saved = localStorage.getItem(WALLET_PROVIDER_KEY);
-      if (saved === 'luxa' || saved === 'keplr') return saved;
+      if (['luxa', 'keplr', 'ledger-usb', 'ledger-ble'].includes(saved)) return saved;
     } catch { /* ignore */ }
     return typeof window !== 'undefined' && window.luxa && !window.keplr ? 'luxa' : 'keplr';
   });
@@ -94,6 +104,7 @@ export function KeplrProvider({ children }) {
     setBusy(true); setMsg('');
     try {
       const next = await connectWallet(c, prov);
+      if (!next.provider.startsWith('ledger-')) await disconnectLedger();
       setAcct(next);
       setProviderPref(next.provider);
       setPicker(false);
@@ -122,6 +133,8 @@ export function KeplrProvider({ children }) {
         window.luxa.disconnect();
       } else if (ref.current?.provider === 'keplr' && typeof window.keplr?.disable === 'function' && curChain?.chainId) {
         window.keplr.disable(curChain.chainId);
+      } else if (ref.current?.provider?.startsWith('ledger-')) {
+        disconnectLedger().catch(() => {});
       }
     } catch { /* ignore */ }
     setAcct(null);
@@ -137,6 +150,7 @@ export function KeplrProvider({ children }) {
       id = localStorage.getItem(KEY);
       savedProv = localStorage.getItem(WALLET_PROVIDER_KEY);
     } catch { /* ignore */ }
+    if (savedProv?.startsWith('ledger-')) return;
     const c = chains.find(x => x.id === id);
     if (!c) return;
     const go = () => connectWallet(c, savedProv || undefined).then(setAcct).catch(() => {});
@@ -147,7 +161,9 @@ export function KeplrProvider({ children }) {
   useEffect(() => { // follow account switches made inside Keplr or Spider Vault
     const on = () => {
       const c = ref.current && chains.find(x => x.id === ref.current.id);
-      if (c) connectWallet(c, ref.current?.provider).then(setAcct).catch(() => {});
+      if (c && !ref.current?.provider?.startsWith('ledger-')) {
+        connectWallet(c, ref.current?.provider).then(setAcct).catch(() => {});
+      }
     };
     window.addEventListener('keplr_keystorechange', on);
     window.addEventListener('luxa#accountsChanged', on);
@@ -185,7 +201,8 @@ function NetworkPicker() {
   const [picked, setPicked] = useState(null);
   const hasSpider = typeof window !== 'undefined' && (isSpiderWallet(window.luxa) || isSpiderWallet(window.keplr) || Boolean(window.luxa));
   const hasKeplr = typeof window !== 'undefined' && Boolean(window.keplr) && !isSpiderWallet(window.keplr);
-  const walletName = providerPref === 'luxa' ? 'Spider Vault' : 'Keplr';
+  const meta = getWalletMeta(providerPref);
+  const walletName = meta.name;
   const needle = query.trim().toLowerCase();
   const visibleChains = chains.filter(c => !needle || [c.name, c.id, c.chainId, c.display].some(v => String(v || '').toLowerCase().includes(needle)));
 
@@ -214,7 +231,7 @@ function NetworkPicker() {
           <div className="connect-step" key="wallet">
             <p className="connect-kicker">Welcome</p>
             <h2>Choose your wallet</h2>
-            <p className="muted">Select Spider Vault or Keplr to continue. The network comes next.</p>
+            <p className="muted">Select Spider Vault, Keplr, or connect a Ledger hardware wallet.</p>
             <div className="wallet-hero">
               <button type="button" className="wallet-card" onClick={() => chooseWallet('luxa')}>
                 <img src="/wallets/luxa_vault.svg" alt="" />
@@ -227,6 +244,18 @@ function NetworkPicker() {
                 <b>Keplr</b>
                 <span>Cosmos wallet</span>
                 <em>{hasKeplr ? 'Detected' : 'Install extension'}</em>
+              </button>
+            </div>
+            <div className="ledger-list">
+              <button type="button" className="ledger-row" disabled={busy} onClick={() => chooseWallet('ledger-usb')}>
+                <span className="ledger-logo-box" aria-hidden="true">[ ]</span>
+                <Usb size={16} className="ledger-conn-ico" />
+                <span>Ledger (USB)</span>
+              </button>
+              <button type="button" className="ledger-row" disabled={busy} onClick={() => chooseWallet('ledger-ble')}>
+                <span className="ledger-logo-box" aria-hidden="true">[ ]</span>
+                <Bluetooth size={16} className="ledger-conn-ico" />
+                <span>Ledger (Bluetooth)</span>
               </button>
             </div>
           </div>
@@ -259,14 +288,24 @@ function NetworkPicker() {
             <p className="connect-kicker">Good continuation</p>
             <h2>You are ready to continue</h2>
             <div className="connect-ready">
-              <img src={providerPref === 'luxa' ? '/wallets/luxa_vault.svg' : '/wallets/keplr.png'} alt="" />
+              {meta.icon ? (
+                <img src={meta.icon} alt="" />
+              ) : (
+                <span className="ledger-ready-badge" aria-hidden="true">
+                  {meta.isLedger === 'usb' ? <Usb size={20} /> : <Bluetooth size={20} />}
+                </span>
+              )}
               {picked.logo && <img src={picked.logo} alt="" />}
               <div>
                 <b>{walletName}</b>
                 <span>on {picked.name}</span>
               </div>
             </div>
-            <p className="muted">Balances, staking, and governance are available as soon as the wallet approves this connection.</p>
+            <p className="muted">
+              {meta.isLedger
+                ? 'Unlock your Ledger and open the Cosmos app before connecting. Transactions are confirmed on the device.'
+                : 'Balances, staking, and governance are available as soon as the wallet approves this connection.'}
+            </p>
             {msg && <p className="connect-error" role="alert">{msg}</p>}
             <button type="button" className="kbtn connect-go" disabled={busy} onClick={() => connect(picked, providerPref)}>
               {busy ? 'Connecting…' : 'Continue'}

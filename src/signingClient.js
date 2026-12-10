@@ -1,5 +1,6 @@
 import { GasPrice, SigningStargateClient } from '@cosmjs/stargate';
 import { C, fetchWithFallback, getPreferredEndpoint, withEndpointFallback } from './lib.js';
+import { getActiveLedgerConnection } from './ledger.js';
 
 export const WALLET_PROVIDER_KEY = 'explorer:wallet-provider';
 
@@ -127,6 +128,44 @@ export async function broadcastWalletTx({ buildMessages, memo, expectedAddress, 
   if (C.id === 'injective') {
     throw new Error(injectiveMessage || 'Injective signing is not supported by this transaction flow.');
   }
+
+  let savedProvider = '';
+  try {
+    savedProvider = localStorage.getItem(WALLET_PROVIDER_KEY) || '';
+  } catch { /* storage unavailable */ }
+
+  if (savedProvider.startsWith('ledger-')) {
+    const ledger = getActiveLedgerConnection();
+    if (!ledger) {
+      throw new Error('Ledger is not connected in this session. Reconnect your device before signing.');
+    }
+    if (ledger.chainId !== C.id) {
+      throw new Error(`Ledger is connected to ${ledger.chainId}. Reconnect it for ${C.name} before signing.`);
+    }
+
+    const [account] = await ledger.signer.getAccounts();
+    const address = account?.address || '';
+    if (!address) throw new Error('Could not read the connected Ledger account.');
+    if (expectedAddress && address !== expectedAddress) {
+      throw new Error('The active Ledger account changed. Reconnect and try again.');
+    }
+
+    const averageGasPrice = C.gasPriceStep?.average ?? 0.025;
+    const gasPrice = GasPrice.fromString(`${averageGasPrice}${C.denom}`);
+    const client = await withEndpointFallback(
+      C,
+      'rpc',
+      endpoint => SigningStargateClient.connectWithSigner(endpoint, ledger.signer, { gasPrice }),
+    );
+    try {
+      const result = await client.signAndBroadcast(address, await buildMessages(address), 'auto', memo);
+      if (result.code !== 0) throw new Error(result.rawLog || 'Transaction failed');
+      return result.transactionHash;
+    } finally {
+      client.disconnect();
+    }
+  }
+
   const active = getPreferredWalletProvider();
   if (!active) throw new Error('No compatible wallet found. Install Spider Vault or Keplr.');
 

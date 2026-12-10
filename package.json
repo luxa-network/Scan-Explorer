@@ -1,7 +1,7 @@
 {
   "name": "luxa-explorer",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
@@ -11,7 +11,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@cosmjs/ledger-amino": "^0.39.0",
     "@cosmjs/stargate": "^0.39.0",
+    "@ledgerhq/hw-transport-web-ble": "^6.35.0",
+    "@ledgerhq/hw-transport-webhid": "^6.36.0",
     "lucide-react": "^1.87.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

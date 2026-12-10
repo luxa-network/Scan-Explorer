@@ -1190,6 +1190,71 @@ nav {
   color: #0369a1;
 }
 
+/* ===== Ledger (USB) & Ledger (Bluetooth) Rows ===== */
+.ledger-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--bl);
+  font: 600 14.5px/1.3 Inter, system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.ledger-row:last-child {
+  border-bottom: 0;
+}
+
+.ledger-row:hover:not(:disabled) {
+  background: rgba(120, 170, 220, 0.08);
+}
+
+.ledger-logo-box {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 5px;
+  background: #05080f;
+  color: #ffffff;
+  font: 800 10px/1 ui-monospace, monospace;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  flex-shrink: 0;
+}
+
+.ledger-conn-ico {
+  color: var(--bl);
+  flex-shrink: 0;
+}
+
+.ledger-ready-badge {
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #05080f;
+  color: var(--ac);
+  border: 1px solid rgba(0, 255, 204, 0.35);
+  flex-shrink: 0;
+}
+
 /* ===== Hero Pro Typewriter & Multi-Color Kicker (Dark & Light) ===== */
 .hero.hero-pro {
   max-width: 880px;

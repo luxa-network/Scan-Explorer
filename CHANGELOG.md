@@ -2,6 +2,27 @@
 
 All notable changes to **Scan Explorer** (`luxa-network/Scan-Explorer`) are documented in this file.
 
+## [v0.4.0] — 2026-12-10
+
+### Added
+- **Ledger Hardware Wallet Support (`src/ledger.js`, `src/keplr.jsx`):**
+  - Added zero-backend Ledger USB (WebHID) and Bluetooth (Web Bluetooth) connections using the Cosmos app, with chain-specific coin types and hardware-confirmed Amino transaction signing.
+  - Added Ledger options to the three-step Connect Wallet modal alongside Spider Vault and Keplr.
+- **Interactive IBC Channel Inspector (`/:chain/ibc/:port/:channel`):**
+  - Added channel details for the bridge topology, ICS-07 light-client parameters, and counterparty connection.
+  - Added live OUT / IN packet transaction queries compatible with Cosmos SDK v0.50+ (`query=`) and v0.47 (`events=`).
+- **Dynamic On-Chain Module Detection:**
+  - Replaced hardcoded network capability tags with live probes for EVM, CosmWasm, IBC, and RPC.
+- **Animated Hero Typewriter & Terminal Notice:**
+  - Added animated rotating hero headlines and multi-highlight telemetry summaries.
+  - Added a looping terminal notice with a hover-reveal CONTRIBUTING.MD link.
+
+### Changed & Fixed
+- **Enriched Block Detail View (`/:chain/block/:h`):** Added breadcrumb navigation, previous/all/latest controls, proposer resolution, header hashes, and commit signature details.
+- **Header & Light Theme Contrast:**
+  - Enlarged the active network emblem, tightened header spacing, and added a Network filter dropdown and Uptime status tile.
+  - Kept the top navigation dark in Light Mode and improved contrast across Network cards, Latest Blocks, and Contributors.
+
 ## [v0.3.1] — 2026-12-07
 
 ### Added & Changed
