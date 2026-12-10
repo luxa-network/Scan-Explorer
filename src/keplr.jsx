@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, LogOut, Copy, User, Repeat, X } from 'lucide-react';
+import { Wallet, LogOut, Copy, User, Repeat, X, Search, ArrowLeft } from 'lucide-react';
 import { C, chains, fetchWithFallback, getPreferredEndpoint } from './lib.js';
 import { WALLET_PROVIDER_KEY, isSpiderWallet } from './signingClient.js';
 
@@ -164,7 +164,7 @@ export function KeplrProvider({ children }) {
   }, [msg]);
 
   return (
-    <Ctx.Provider value={{ acct, busy, connect, disconnect, setPicker, providerPref, setProviderPref }}>
+    <Ctx.Provider value={{ acct, busy, connect, disconnect, setPicker, providerPref, setProviderPref, msg }}>
       {children}
       {picker && <NetworkPicker />}
       {msg && (
@@ -179,9 +179,15 @@ export function KeplrProvider({ children }) {
 }
 
 function NetworkPicker() {
-  const { connect, setPicker, busy, providerPref, setProviderPref } = useKeplr();
+  const { connect, setPicker, busy, providerPref, setProviderPref, msg } = useKeplr();
+  const [step, setStep] = useState('wallet');
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState(null);
   const hasSpider = typeof window !== 'undefined' && (isSpiderWallet(window.luxa) || isSpiderWallet(window.keplr) || Boolean(window.luxa));
   const hasKeplr = typeof window !== 'undefined' && Boolean(window.keplr) && !isSpiderWallet(window.keplr);
+  const walletName = providerPref === 'luxa' ? 'Spider Vault' : 'Keplr';
+  const needle = query.trim().toLowerCase();
+  const visibleChains = chains.filter(c => !needle || [c.name, c.id, c.chainId, c.display].some(v => String(v || '').toLowerCase().includes(needle)));
 
   useEffect(() => {
     const k = e => e.key === 'Escape' && setPicker(false);
@@ -189,41 +195,84 @@ function NetworkPicker() {
     return () => window.removeEventListener('keydown', k);
   }, [setPicker]);
 
+  const chooseWallet = (id) => {
+    setProviderPref(id);
+    setStep('chain');
+  };
+
   return (
-    <div className="modal" onClick={() => setPicker(false)}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Connect wallet and network" onClick={e => e.stopPropagation()}>
-        <button className="x" aria-label="Close" onClick={() => setPicker(false)}><X size={18} /></button>
-        <h2 style={{ marginTop: 0 }}>Connect Wallet</h2>
-        <p className="muted">Choose Spider Vault or Keplr, then select your network.</p>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={'net' + (providerPref === 'luxa' ? ' cur' : '')}
-            style={{ flex: 1, justifyContent: 'center', minWidth: 130 }}
-            onClick={() => setProviderPref('luxa')}
-          >
-            <img src="/wallets/luxa_vault.png" alt="Spider Vault" style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 8 }} />
-            <b>Spider Vault</b>
-            <span className="badge">{hasSpider ? 'Detected' : 'Extension'}</span>
-          </button>
-          <button
-            type="button"
-            className={'net' + (providerPref === 'keplr' ? ' cur' : '')}
-            style={{ flex: 1, justifyContent: 'center', minWidth: 130 }}
-            onClick={() => setProviderPref('keplr')}
-          >
-            <img src="/wallets/keplr.png" alt="Keplr" style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 8 }} />
-            <b>Keplr</b>
-            <span className="badge">{hasKeplr ? 'Detected' : 'Extension'}</span>
-          </button>
+    <div className="modal" onClick={() => !busy && setPicker(false)}>
+      <div className="sheet connect-sheet" role="dialog" aria-modal="true" aria-label="Connect wallet" onClick={e => e.stopPropagation()}>
+        <button className="x" aria-label="Close" onClick={() => setPicker(false)} disabled={busy}><X size={18} /></button>
+        <div className="connect-steps">
+          <span className={step === 'wallet' ? 'on' : ''}>1 · Wallet</span>
+          <span className={step === 'chain' ? 'on' : ''}>2 · Network</span>
+          <span className={step === 'ready' ? 'on' : ''}>3 · Ready</span>
         </div>
-        <div className="grid">
-          {chains.map(c => (
-            <button key={c.id} className={'net' + (c.id === C.id ? ' cur' : '')} disabled={busy} onClick={() => connect(c, providerPref)}>
-              {c.logo && <img src={c.logo} alt="" />}<b>{c.name}</b><span className="badge">{c.type || 'mainnet'}</span>
+
+        {step === 'wallet' && (
+          <div className="connect-step" key="wallet">
+            <p className="connect-kicker">Welcome</p>
+            <h2>Choose your wallet</h2>
+            <p className="muted">Select Spider Vault or Keplr to continue. The network comes next.</p>
+            <div className="wallet-hero">
+              <button type="button" className="wallet-card" onClick={() => chooseWallet('luxa')}>
+                <img src="/wallets/luxa_vault.png" alt="" />
+                <b>Spider Vault</b>
+                <span>Official LUXA wallet</span>
+                <em>{hasSpider ? 'Detected' : 'Install extension'}</em>
+              </button>
+              <button type="button" className="wallet-card" onClick={() => chooseWallet('keplr')}>
+                <img src="/wallets/keplr.png" alt="" />
+                <b>Keplr</b>
+                <span>Cosmos wallet</span>
+                <em>{hasKeplr ? 'Detected' : 'Install extension'}</em>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'chain' && (
+          <div className="connect-step" key="chain">
+            <button type="button" className="connect-back" onClick={() => setStep('wallet')}><ArrowLeft size={15} /> Back</button>
+            <p className="connect-kicker">{walletName}</p>
+            <h2>Choose a network</h2>
+            <p className="muted">Search the chain you want to open with {walletName}.</p>
+            <label className="connect-search">
+              <Search size={16} />
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search networks" autoFocus />
+            </label>
+            <div className="grid">
+              {visibleChains.map(c => (
+                <button key={c.id} type="button" className={'net' + (picked?.id === c.id ? ' cur' : '')} onClick={() => { setPicked(c); setStep('ready'); }}>
+                  {c.logo && <img src={c.logo} alt="" />}<b>{c.name}</b><span className="badge">{c.type || 'mainnet'}</span>
+                </button>
+              ))}
+            </div>
+            {visibleChains.length === 0 && <p className="muted">No network matches your search.</p>}
+          </div>
+        )}
+
+        {step === 'ready' && picked && (
+          <div className="connect-step" key="ready">
+            <button type="button" className="connect-back" onClick={() => setStep('chain')} disabled={busy}><ArrowLeft size={15} /> Back</button>
+            <p className="connect-kicker">Good continuation</p>
+            <h2>You are ready to continue</h2>
+            <div className="connect-ready">
+              <img src={providerPref === 'luxa' ? '/wallets/luxa_vault.png' : '/wallets/keplr.png'} alt="" />
+              {picked.logo && <img src={picked.logo} alt="" />}
+              <div>
+                <b>{walletName}</b>
+                <span>on {picked.name}</span>
+              </div>
+            </div>
+            <p className="muted">Balances, staking, and governance are available as soon as the wallet approves this connection.</p>
+            {msg && <p className="connect-error" role="alert">{msg}</p>}
+            <button type="button" className="kbtn connect-go" disabled={busy} onClick={() => connect(picked, providerPref)}>
+              {busy ? 'Connecting…' : 'Continue'}
             </button>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
