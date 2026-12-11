@@ -1,6 +1,13 @@
 <img width="1324" height="628" alt="Scan Explorer" src="https://github.com/user-attachments/assets/d04c8f9d-d2dc-4050-88ec-726278b42e32" />
 
-
+<p align="center">
+  <a href="https://scan.luxaecosystem.xyz"><img src="https://img.shields.io/badge/Live_Explorer-scan.luxaecosystem.xyz-10b981?style=for-the-badge" alt="Live Explorer" /></a>
+  <a href="https://luxaecosystem.xyz"><img src="https://img.shields.io/badge/Ecosystem-LUXA_Network-38bdf8?style=for-the-badge" alt="LUXA Ecosystem" /></a>
+  <a href="https://ldex.luxaecosystem.xyz"><img src="https://img.shields.io/badge/Trade-LDEX-6366f1?style=for-the-badge" alt="Trade on LDEX" /></a>
+  <a href="https://luxaecosystem.xyz/download.html"><img src="https://img.shields.io/badge/Wallet-Spider_Vault-f59e0b?style=for-the-badge" alt="Get Spider Vault" /></a>
+  <a href="https://discord.gg/d9sXkQ7g8a"><img src="https://img.shields.io/badge/Community-Discord-5865F2?style=for-the-badge" alt="LUXA Discord community" /></a>
+  <a href="https://github.com/sponsors/luxaecosystem"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?style=for-the-badge" alt="Sponsor LUXA Ecosystem" /></a>
+</p>
 
 # Scan Explorer
 
