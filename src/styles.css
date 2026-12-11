@@ -412,6 +412,100 @@ nav{align-items:center;gap:4px;flex-shrink:0}
 .top-search-kbd{font:600 11px/1 ui-monospace,Consolas,monospace;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:3px 6px;flex-shrink:0;opacity:.8}
 .header-actions{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
 .header-actions .kbtn{margin-left:0}
+.network-switcher {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.82);
+}
+.network-switcher button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #94a3b8;
+  font: 600 11px/1.2 Inter,system-ui,sans-serif;
+  cursor: pointer;
+  transition: background .16s ease,color .16s ease,border-color .16s ease;
+}
+.network-switcher button:hover {
+  color: #e2e8f0;
+}
+.network-switcher button.is-active-mainnet {
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+}
+.network-switcher button.is-active-testnet {
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fbbf24;
+}
+.network-switcher__dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+.network-switcher__dot.is-mainnet {
+  background: #10b981;
+}
+.network-switcher__dot.is-testnet {
+  background: #fbbf24;
+}
+.network-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.network-logo-badge__indicator {
+  position: relative;
+  display: inline-flex;
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+}
+.network-logo-badge__pulse,
+.network-logo-badge__dot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.network-logo-badge__pulse {
+  animation: networkBadgePing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  opacity: 0.65;
+}
+.network-logo-badge.is-testnet .network-logo-badge__pulse,
+.network-logo-badge.is-testnet .network-logo-badge__dot {
+  background: #fbbf24;
+}
+.network-logo-badge.is-mainnet .network-logo-badge__pulse,
+.network-logo-badge.is-mainnet .network-logo-badge__dot {
+  background: #10b981;
+}
+@keyframes networkBadgePing {
+  75%, 100% { transform: scale(2.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network-logo-badge__pulse { animation: none; }
+}
 @media(max-width:1040px){
   header{flex-wrap:wrap;gap:10px}
   .top-search{order:4;max-width:none;width:100%;margin:0}
@@ -420,6 +514,7 @@ nav{align-items:center;gap:4px;flex-shrink:0}
 @media(max-width:640px){
   nav{order:3;width:100%;overflow:visible;flex-wrap:wrap}
   .top-search-kbd{display:none}
+  .network-switcher button{padding:6px}
 }
 
 /* ===== LUXA Video Ad Banner & Dedicated Parameters Grid ===== */
@@ -1436,16 +1531,79 @@ nav {
   font-weight: 700;
 }
 
-.faucet-ico {
+.faucet-logo-mark {
+  position: relative;
   display: inline-grid;
   width: 48px;
   height: 48px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(0, 255, 204, 0.1);
-  color: var(--ac);
+  border: 2px solid #fbbf24;
+  border-radius: 50%;
+  background: #020617;
+  box-shadow: 0 0 15px rgba(251, 191, 36, 0.25);
+}
+
+.faucet-logo-mark img {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.faucet-logo-status {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #0f172a;
+  border-radius: 50%;
+  background: #fbbf24;
+}
+
+.faucet-network-legend {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 14px;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.05);
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.faucet-network-legend > strong {
+  color: #fbbf24;
+  font-size: 13px;
+}
+
+.faucet-network-legend p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+
+.faucet-network-legend p b {
+  color: var(--tx);
+}
+
+.faucet-legend-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  margin-top: 4px;
+  border-radius: 50%;
+}
+
+.faucet-legend-dot.is-testnet {
+  background: #fbbf24;
+}
+
+.faucet-legend-dot.is-mainnet {
+  background: #10b981;
 }
 
 .faucet-pool {

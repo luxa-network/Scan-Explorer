@@ -8,6 +8,8 @@ import {
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
+import NetworkLogoBadge from './components/NetworkLogoBadge.jsx';
+import Navbar from './components/Navbar.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
@@ -288,6 +290,21 @@ function Shell() {
     runUniversalSearch(searchInput);
   };
 
+  const handleNetworkChange = network => {
+    const targetChainId = network === 'testnet' ? 'provider' : 'luxa-1';
+    const targetChain = chains.find(chain => chain.chainId === targetChainId);
+    if (!targetChain) {
+      setSearchModal({
+        title: 'Network Unavailable',
+        message: `The ${network} network is not configured in this explorer.`,
+        hint: [],
+      });
+      return;
+    }
+
+    nav(network === 'testnet' ? `/${targetChain.id}/faucet` : `/${targetChain.id}`);
+  };
+
   const isBlockchainActive = ['/blocks', '/transactions', '/assets', '/parameters', '/ibc', '/contracts', '/block/', '/tx/'].some(p => pathname.includes(p));
   const isStakingGovActive = ['/validators', '/uptime', '/staking', '/calculator', '/governance'].some(p => pathname.includes(p));
   const isEcosystemActive = pathname === '/' || pathname.endsWith('/info') || pathname.includes('/contributors') || pathname.endsWith('/faucet');
@@ -307,6 +324,11 @@ function Shell() {
           )}
           <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />
         </Link>
+        {!isRoot && <NetworkLogoBadge isTestnet={C.type === 'testnet'} networkName={C.chainId} />}
+        <Navbar
+          network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
+          onNetworkChange={handleNetworkChange}
+        />
 
         <nav ref={navRef} aria-label="Main navigation">
           <Link to="/" className={isRoot ? 'active' : ''} aria-current={isRoot ? 'page' : undefined}>

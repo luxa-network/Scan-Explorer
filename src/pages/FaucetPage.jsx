@@ -116,7 +116,10 @@ export default function FaucetPage({ chain }) {
     <section className="faucet-wrap">
       <div className="faucet-card">
         <div className="faucet-head">
-          <span className="faucet-ico" aria-hidden="true"><Droplets size={24} /></span>
+          <span className="faucet-logo-mark" aria-label="LUXA testnet">
+            <img src="/logos/logo_luxa.png" alt="LUXA" />
+            <span className="faucet-logo-status" title="Testnet" />
+          </span>
           <div>
             <span className="faucet-tag">Cosmos ICS Testnet · provider</span>
             <h2>Provider Testnet Faucet</h2>
@@ -124,6 +127,18 @@ export default function FaucetPage({ chain }) {
               Request <strong>0.1 ATOM (100,000 uatom)</strong> to test validators and consumer chains in the LUXA ecosystem.
             </p>
           </div>
+        </div>
+
+        <div className="faucet-network-legend">
+          <strong>Network status</strong>
+          <p>
+            <span className="faucet-legend-dot is-testnet" aria-hidden="true" />
+            <span><b>Yellow circle (Testnet):</b> indicates the provider test network. Distributed tokens are for testing only and cannot be transferred to the live network.</span>
+          </p>
+          <p>
+            <span className="faucet-legend-dot is-mainnet" aria-hidden="true" />
+            <span><b>Green circle (Mainnet):</b> identifies the live LUXA network <code>luxa-1</code>.</span>
+          </p>
         </div>
 
         {!isSupported ? (
@@ -161,7 +176,7 @@ export default function FaucetPage({ chain }) {
                 required
               />
               <button type="submit" disabled={loading || !address.trim()}>
-                <Droplets size={16} /> {loading ? 'Sending request...' : 'Request 0.1 ATOM'}
+                <Droplets size={16} /> {loading ? 'Sending request...' : 'Request 0.1 ATOM (Testnet)'}
               </button>
             </form>
 

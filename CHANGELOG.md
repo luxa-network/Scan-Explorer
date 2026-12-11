@@ -26,6 +26,8 @@ All notable changes to **Scan Explorer** (`luxa-network/Scan-Explorer`) are docu
 - **Header & Light Theme Contrast:**
   - Enlarged the active network emblem, tightened header spacing, and added a Network filter dropdown and Uptime status tile.
   - Kept the top navigation dark in Light Mode and improved contrast across Network cards, Latest Blocks, and Contributors.
+  - Added a dynamic yellow Testnet / green Mainnet status badge and clarified testnet-only faucet tokens.
+  - Added a Mainnet/Testnet quick switch that opens the Provider faucet on Testnet and the LUXA dashboard on Mainnet.
 - **Home & Chain Navigation:** Made the Scan Explorer logo and Home link return to `/`, while keeping the selected chain logo on chain pages and adding an Overview shortcut to the Blockchain menu.
 
 ## [v0.3.1] — 2026-12-07
