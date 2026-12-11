@@ -8,7 +8,6 @@ import {
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
-import NetworkLogoBadge from './components/NetworkLogoBadge.jsx';
 import Navbar from './components/Navbar.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
@@ -324,7 +323,6 @@ function Shell() {
           )}
           <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />
         </Link>
-        {!isRoot && <NetworkLogoBadge isTestnet={C.type === 'testnet'} networkName={C.chainId} />}
         <Navbar
           network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
           onNetworkChange={handleNetworkChange}

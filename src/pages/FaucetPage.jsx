@@ -116,8 +116,8 @@ export default function FaucetPage({ chain }) {
     <section className="faucet-wrap">
       <div className="faucet-card">
         <div className="faucet-head">
-          <span className="faucet-logo-mark" aria-label="LUXA testnet">
-            <img src="/logos/logo_luxa.png" alt="LUXA" />
+          <span className="faucet-logo-mark" aria-label={`${chain.display} testnet`}>
+            <img src="/logos/cosmoshub.png" alt={`${chain.display} logo`} />
             <span className="faucet-logo-status" title="Testnet" />
           </span>
           <div>
