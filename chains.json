@@ -44,8 +44,18 @@
     "denom": "uosmo",
     "display": "OSMO",
     "decimals": 6,
-    "lcd": "https://rest.cosmos.directory/osmosis",
-    "rpc": "https://rpc.cosmos.directory/osmosis",
+    "lcd": "https://lcd.osmosis.zone",
+    "lcdFallbacks": [
+      "https://osmosis-rest.publicnode.com",
+      "https://rest-osmosis.ecostake.com",
+      "https://osmosis-api.polkachu.com"
+    ],
+    "rpc": "https://rpc.osmosis.zone",
+    "rpcFallbacks": [
+      "https://osmosis-rpc.publicnode.com",
+      "https://rpc-osmosis.ecostake.com",
+      "https://osmosis-rpc.polkachu.com"
+    ],
     "logo": "/logos/osmosis.png",
     "gasPriceStep": { "low": 0.03, "average": 0.1, "high": 0.16 },
     "website": "https://osmosis.zone"

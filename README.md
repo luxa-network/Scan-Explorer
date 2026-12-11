@@ -1,19 +1,21 @@
-<img width="1333" height="625" alt="image" src="https://github.com/user-attachments/assets/80ae3555-9636-4f6b-ad9a-a4fcb9fa70dc" />
+<img width="1324" height="628" alt="Scan Explorer" src="https://github.com/user-attachments/assets/d04c8f9d-d2dc-4050-88ec-726278b42e32" />
 
 
 
 # Scan Explorer
 
-Open-source, zero-backend block explorer for the **LUXA Network (`luxa-1`)** and the broader Cosmos ecosystem, built with React, Vite, TypeScript, and React Router. Scan Explorer reads directly from public Cosmos SDK LCD (REST) endpoints—no backend or indexer required.
+Open-source, zero-backend Cosmos SDK block explorer and DeFi interface for the **LUXA Network (`luxa-1`)** and the broader Cosmos ecosystem. The frontend is built with React, Vite, and React Router, with TypeScript interfaces and type-checking support. Scan Explorer reads directly from public LCD (REST) and RPC endpoints; no project-owned backend or indexer is required.
 
-**Supported Networks out of the box:** LUXA (`luxa-1`), Osmosis (`osmosis-1`), Cosmos Hub (`cosmoshub-4`), Celestia (`celestia`), Akash (`akashnet-2`), Injective (`injective-1`), and GenesisL1 (`genesis_29-2`).
+**Supported networks:** LUXA (`luxa-1`), Osmosis (`osmosis-1`), Cosmos Hub (`cosmoshub-4`), Celestia (`celestia`), Noble (`noble-1`), Akash Network (`akashnet-2`), Injective (`injective-1`), Neutron (`neutron-1`), Kava (`kava_2222-10`), GenesisL1 (`genesis_29-2`), and Cosmos Provider Testnet (`provider`).
 
-**Key Features:**
+## Key Features
+
 - **Live Network Dashboard:** Chain metadata strip, live block height, average block time, active validators, total supply, bonded/not-bonded tokens (`K`/`M`/`B` compact formatting with full-precision tooltips), and real-time recent block stream.
-- **Full Chain Inspection:** Blocks, transactions (messages, memos, gas, error logs), active validators with voting-power distribution bars, accounts (native & IBC-resolved balances, delegations), and live IBC channels with counterparty resolution.
-- **Keplr Wallet Integration:** One-click chain suggestion (`experimentalSuggestChain`), wallet connection, balance preview, quick account lookup, and staking actions (delegate, undelegate, and claim rewards).
-- **Governance:** Browse and filter proposals, review vote tallies, and submit votes through Keplr using the chain's available governance API.
-- **Developer & CI Tooling:** Gradual TypeScript support (`src/types/chain.ts`) and an automated Python schema/logo/endpoint validator (`scripts/validate_chains.py`).
+- **Chain Inspection:** Browse blocks, transactions (messages, memos, gas, and error logs), validators, accounts, delegations, IBC channels, and CosmWasm contracts.
+- **Cosmos DeFi & Banking Hub (`/:chain/defi`):** Search Cosmos assets and token logos, request live Skip Go swap quotes, set slippage, sign swaps with Keplr, send multiple denominations with memos, delegate to validators, claim staking rewards, and review portfolio balances.
+- **Wallet Support:** Connect with Keplr, Spider Vault, or Ledger; suggest chains to Keplr, preview balances, and access account details.
+- **Governance:** Browse and filter proposals, review vote tallies, and submit votes through Keplr where supported by the chain.
+- **Developer Tooling:** TypeScript chain interfaces (`src/types/chain.ts`), a `tsc --noEmit` typecheck, and a Python schema/logo/endpoint validator (`scripts/validate_chains.py`).
 
 ## Run locally
 
@@ -36,7 +38,7 @@ npm run build   # output in dist/
 ```
 
 Cloudflare Pages / Vercel / Netlify: build command `npm run build`, output directory `dist`.
-The LCD server must send CORS headers (`Access-Control-Allow-Origin`) or the browser will block the requests.
+LCD and RPC servers must send CORS headers (`Access-Control-Allow-Origin`) or the browser will block requests. Some features also use external services such as Skip Go and CoinGecko.
 
 ## Add another network
 
@@ -64,29 +66,33 @@ Replace the example values with the network's details and add its logo to `publi
 
 1. Place a square logo image (`PNG` or `SVG`, recommended `128x128` or `192x192`) inside `public/logos/` (e.g. `public/logos/osmosis.png`).
 2. Set `"logo": "/logos/<filename>"` on your chain object in `chains.json`.
-3. If `logo` is omitted or fails to load, the explorer automatically falls back to displaying the chain name.
+3. If a token logo is missing or fails to load in the DeFi Hub, the token badge falls back to the asset's initials.
 
 ## Roadmap
 
 - [x] Home, blocks, transactions, validators, accounts, IBC channels
 - [x] Governance proposals, vote tallies, and Keplr voting
-- [x] Multi-chain directory (Mainnet/Testnet) & Keplr wallet integration
-- [x] TypeScript interfaces (`src/types/chain.ts`) & Python `chains.json` CI validator
-- [ ] Migrate remaining `.js`/`.jsx` modules (`lib.js`, `keplr.jsx`, `pages.jsx`) to TypeScript
-- [ ] CosmWasm contracts viewer
-- [ ] Six interface languages (i18n)
-- [ ] Voting-power history chart
+- [x] Multi-chain directory (Mainnet/Testnet) and wallet integrations
+- [x] TypeScript chain interfaces (`src/types/chain.ts`) and Python chain validator
+- [x] CosmWasm contracts viewer
+- [x] Cosmos DeFi & Banking Hub (swaps, transfers, staking, and rewards)
+- [ ] Migrate remaining `.js`/`.jsx` modules to TypeScript
+- [ ] Add interface translations (i18n)
+- [ ] Add a validator voting-power history chart
 
-## Contributing & Validator Participation
+## Contributing, Governance & Security
 
-`luxa-explorer` is built as an open-source, community-maintained explorer for **`luxa-1`** and the broader Cosmos ecosystem. Validators, RPC providers, and developers are invited to participate:
+`luxa-explorer` is an open-source, community-maintained explorer for **`luxa-1`** and the broader Cosmos ecosystem. Validators, RPC providers, and developers are invited to participate:
 
 - **Add a Distinct Network:** Fork this repository and add one chain entry to `chains.json` with its primary CORS-enabled LCD/RPC endpoints and a logo in `public/logos/`. Do not create a new chain entry for a validator or RPC provider serving an existing network.
-- **Add Validator or Provider Details:** Add your name and public LUXA RPC/REST endpoints to `public/contributors.json`; this adds you to Contributors without creating another Networks card.
+- **Add Validator or Provider Details:** Add your name and public LUXA RPC/REST endpoint contribution to `public/contributors.json`; this adds you to Contributors without creating another Networks card.
 - **Host a Validator Mirror:** Deploy your own instance on Cloudflare Pages, Vercel, or Netlify (`npm run build` → `dist/`) and share your mirror URL in our community channels.
-- **Build Roadmap Features & TypeScript Migrations:** Pick an open `good first issue` or a feature from the **Roadmap** above (TypeScript migration, CosmWasm contract viewer, multi-language i18n, or voting-power charts) and submit a PR.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, CORS requirements, and Pull Request guidelines.
+Please review the project guidelines before contributing:
+
+- [Contributing Guidelines](CONTRIBUTING.md) — local setup, CORS requirements, and pull request standards.
+- [Code of Conduct](CODE_OF_CONDUCT.md) — community participation standards.
+- [Security Policy](SECURITY.md) — private vulnerability disclosure and coordinated remediation.
 
 ## License
 
@@ -94,10 +100,12 @@ Apache-2.0
 
 ## Ecosystem Contributors
 
-Validators and community builders who contributed networks, RPC/LCD endpoints, or code to **Scan Explorer**:
+Validators and community builders who contributed networks, RPC/LCD endpoints, or code to **Scan Explorer** are listed in [`public/contributors.json`](public/contributors.json).
 
 | Validator / Contributor | Role | Contribution |
 | :--- | :--- | :--- |
 | **Yassine Ouaadil** | Founder & Lead Architect (`luxa-1`) | Core Protocol, Explorer & Architecture |
 
-> **Want to add your name?** Open a pull request editing [`public/contributors.json`](public/contributors.json). Add an entry with only `name`, `role`, `github` (your GitHub profile URL), and a concise `contribution` (include your public LUXA RPC/REST endpoints if available).
+### How to Be Listed
+
+Contributor entries in [`public/contributors.json`](public/contributors.json) should reflect a verifiable contribution, such as merged code, a distinct network integration, an active `luxa-1` validator, or a live public RPC/LCD endpoint. To request listing, open a pull request using the existing four-field schema: `name`, `role`, `github`, and `contribution`.

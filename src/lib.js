@@ -69,6 +69,7 @@ export async function fetchWithFallback(chain, kind, path, init = {}) {
 
   const pathWithSlash = path.startsWith('/') ? path : `/${path}`;
   let lastError;
+  let lastResponse = null;
   for (const endpoint of endpoints) {
     const requestController = new AbortController();
     const callerSignal = init.signal;
@@ -91,6 +92,7 @@ export async function fetchWithFallback(chain, kind, path, init = {}) {
         signal: requestController.signal,
       });
       if (response.status === 429 || response.status >= 500) {
+        lastResponse = response;
         lastError = new Error(`${kind.toUpperCase()} request failed (HTTP ${response.status}): ${path}`);
         if (healthyEndpoints.get(healthyEndpointKey(chain, kind)) === endpoint) {
           healthyEndpoints.delete(healthyEndpointKey(chain, kind));
@@ -116,6 +118,7 @@ export async function fetchWithFallback(chain, kind, path, init = {}) {
       callerSignal?.removeEventListener('abort', abortRequest);
     }
   }
+  if (lastResponse) return lastResponse;
   throw lastError;
 }
 

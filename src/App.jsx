@@ -186,6 +186,7 @@ function Shell() {
   const seg = pathname.split('/').filter(Boolean);
   const unknown = seg[0] && !chains.some(c => c.id === seg[0]);
   const isRoot = seg.length === 0;
+  const isDefiPage = pathname.endsWith('/defi');
   const to = path => '/' + C.id + path;
   selectChain(seg[0]); // the first URL segment picks the chain, e.g. #/luxa/validators
 
@@ -420,7 +421,7 @@ function Shell() {
         </div>
       </header>
 
-      <LuxaVideoAdBanner />
+      {!isDefiPage && <LuxaVideoAdBanner />}
 
       {!unknown && seg.length <= 1 && (
         <HeroBanner
