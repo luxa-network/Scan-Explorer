@@ -16,12 +16,17 @@ All notable changes to **Scan Explorer** (`luxa-network/Scan-Explorer`) are docu
 - **Animated Hero Typewriter & Terminal Notice:**
   - Added animated rotating hero headlines and multi-highlight telemetry summaries.
   - Added a looping terminal notice with a hover-reveal CONTRIBUTING.MD link.
+- **Cosmos Provider Testnet & Faucet:**
+  - Added Cosmos Provider Testnet with primary and fallback RPC/LCD endpoints.
+  - Added `/:chain/faucet`, including wallet address autofill, live faucet-pool balance, testnet token requests, and transaction links.
+  - Added the Faucet entry to the Ecosystem menu.
 
 ### Changed & Fixed
 - **Enriched Block Detail View (`/:chain/block/:h`):** Added breadcrumb navigation, previous/all/latest controls, proposer resolution, header hashes, and commit signature details.
 - **Header & Light Theme Contrast:**
   - Enlarged the active network emblem, tightened header spacing, and added a Network filter dropdown and Uptime status tile.
   - Kept the top navigation dark in Light Mode and improved contrast across Network cards, Latest Blocks, and Contributors.
+- **Home & Chain Navigation:** Made the Scan Explorer logo and Home link return to `/`, while keeping the selected chain logo on chain pages and adding an Overview shortcut to the Blockchain menu.
 
 ## [v0.3.1] — 2026-12-07
 

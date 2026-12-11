@@ -179,5 +179,34 @@
     "coinType": 60,
     "gasPriceStep": { "low": 57000000000, "average": 58000000000, "high": 59000000000 },
     "website": "https://genesisl1.com"
+  },
+  {
+    "id": "cosmos-provider-testnet",
+    "type": "testnet",
+    "name": "Cosmos Provider Testnet",
+    "chainId": "provider",
+    "prefix": "cosmos",
+    "denom": "uatom",
+    "display": "ATOM",
+    "decimals": 6,
+    "coinType": 118,
+    "logo": "https://raw.githubusercontent.com/cosmos/chain-registry/master/cosmoshub/images/atom.png",
+    "rpc": "https://rpc.provider-sentry-01.hub-testnet.polypore.xyz",
+    "rpcFallbacks": [
+      "https://rpc.provider-sentry-02.hub-testnet.polypore.xyz",
+      "https://rpc-rs.cosmos.nodestake.top",
+      "https://cosmos-testnet-rpc.itrocket.net"
+    ],
+    "lcd": "https://rest.provider-sentry-01.hub-testnet.polypore.xyz",
+    "lcdFallbacks": [
+      "https://rest.provider-sentry-02.hub-testnet.polypore.xyz",
+      "https://api-rs.cosmos.nodestake.top",
+      "https://cosmos-testnet-api.itrocket.net"
+    ],
+    "gasPriceStep": {
+      "low": 0.005,
+      "average": 0.025,
+      "high": 0.04
+    }
   }
 ]

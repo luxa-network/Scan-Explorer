@@ -7,9 +7,10 @@ import {
   BlocksList, TransactionsList, Assets, Parameters, Contracts, ContractDetail,
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
+import FaucetPage from './FaucetPage.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
-  ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2,
+  ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
   Activity, Calculator,
 } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
@@ -182,6 +183,7 @@ function Shell() {
   const { pathname } = useLocation();
   const seg = pathname.split('/').filter(Boolean);
   const unknown = seg[0] && !chains.some(c => c.id === seg[0]);
+  const isRoot = seg.length === 0;
   const to = path => '/' + C.id + path;
   selectChain(seg[0]); // the first URL segment picks the chain, e.g. #/luxa/validators
 
@@ -288,18 +290,28 @@ function Shell() {
 
   const isBlockchainActive = ['/blocks', '/transactions', '/assets', '/parameters', '/ibc', '/contracts', '/block/', '/tx/'].some(p => pathname.includes(p));
   const isStakingGovActive = ['/validators', '/uptime', '/staking', '/calculator', '/governance'].some(p => pathname.includes(p));
-  const isEcosystemActive = pathname === '/' || pathname.endsWith('/info') || pathname.includes('/contributors');
+  const isEcosystemActive = pathname === '/' || pathname.endsWith('/info') || pathname.includes('/contributors') || pathname.endsWith('/faucet');
 
   return (
     <>
       <header>
-        <Link className="brand" to={'/' + C.id}>
-          {C.logo && <img className="chain-logo" src={C.logo} alt={`${C.name} logo`} width="32" height="32" />}
+        <Link className="brand" to="/" title="Scan Explorer — All Networks">
+          {!isRoot && (
+            <img
+              src={C.logo || '/logos/logo_luxa.png'}
+              alt={C.name}
+              width={42}
+              height={42}
+              className={`chain-logo${C.id === 'luxa' ? ' chain-logo-luxa' : ''}`}
+            />
+          )}
           <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />
         </Link>
 
         <nav ref={navRef} aria-label="Main navigation">
-          <NavLink to={'/' + C.id} end><HomeIcon size={15} /> Home</NavLink>
+          <Link to="/" className={isRoot ? 'active' : ''} aria-current={isRoot ? 'page' : undefined}>
+            <HomeIcon size={15} /> <span>Home</span>
+          </Link>
 
           <div className={'nav-drop' + (openMenu === 'blockchain' ? ' open' : '')}>
             <button
@@ -312,6 +324,7 @@ function Shell() {
             </button>
             {openMenu === 'blockchain' && (
               <div className="nav-drop-menu" role="menu">
+                <NavLink to={'/' + C.id} end className="nav-drop-item"><HomeIcon size={15} /> Overview</NavLink>
                 <NavLink to={to('/blocks')} className="nav-drop-item"><Box size={15} /> Blocks</NavLink>
                 <NavLink to={to('/transactions')} className="nav-drop-item"><ArrowLeftRight size={15} /> Transactions</NavLink>
                 <NavLink to={to('/assets')} className="nav-drop-item"><Coins size={15} /> Assets</NavLink>
@@ -354,6 +367,7 @@ function Shell() {
             {openMenu === 'eco' && (
               <div className="nav-drop-menu" role="menu">
                 <NavLink to="/" end className="nav-drop-item"><Globe size={15} /> Networks</NavLink>
+                <NavLink to={to('/faucet')} className="nav-drop-item"><Droplets size={15} /> Faucet</NavLink>
                 <NavLink to={to('/info')} className="nav-drop-item"><Info size={15} /> Chain Info</NavLink>
                 <NavLink to={to('/contributors')} className="nav-drop-item"><Users size={15} /> Contributors</NavLink>
               </div>
@@ -420,6 +434,7 @@ function Shell() {
             <Route path="/:chain/ibc/:channel" element={<IbcDetail />} />
             <Route path="/:chain/info" element={<ChainInfo />} />
             <Route path="/:chain/contributors" element={<Contributors />} />
+            <Route path="/:chain/faucet" element={<FaucetPage chain={C} />} />
             <Route path="*" element={<p>Page not found.</p>} />
           </Routes>)}
       </main>

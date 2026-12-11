@@ -1395,3 +1395,188 @@ nav {
     height: 44px;
   }
 }
+
+/* ===== Testnet Faucet ===== */
+.faucet-wrap {
+  max-width: 760px;
+  margin: 20px auto;
+}
+
+.faucet-card {
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 18px 48px -30px rgba(0, 0, 0, 0.7);
+}
+
+.faucet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.faucet-head h2 {
+  margin: 0 0 6px;
+}
+
+.faucet-head p {
+  margin: 0;
+}
+
+.faucet-ico {
+  display: inline-grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(0, 255, 204, 0.1);
+  color: var(--ac);
+}
+
+.faucet-pool {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(120, 170, 220, 0.06);
+}
+
+.faucet-pool span {
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.faucet-pool strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.faucet-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--bad);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.faucet-connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.faucet-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  max-width: none;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(120, 170, 220, 0.04);
+  box-shadow: none;
+}
+
+.faucet-form label {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.faucet-form input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.faucet-form button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: 10px;
+  white-space: nowrap;
+}
+
+.faucet-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.faucet-alert > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.faucet-alert p {
+  margin: 4px 0 0;
+}
+
+.faucet-alert a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.faucet-alert.warn {
+  color: var(--mut);
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.faucet-alert.warn > svg {
+  color: #fbbf24;
+}
+
+.faucet-alert.error {
+  color: var(--bad);
+  background: rgba(248, 113, 113, 0.08);
+  border-color: rgba(248, 113, 113, 0.25);
+}
+
+.faucet-alert.success {
+  color: var(--ok);
+  background: rgba(52, 211, 153, 0.08);
+  border-color: rgba(52, 211, 153, 0.25);
+}
+
+@media (max-width: 560px) {
+  .faucet-head {
+    gap: 12px;
+  }
+
+  .faucet-form {
+    grid-template-columns: 1fr;
+  }
+
+  .faucet-form label {
+    grid-column: 1;
+  }
+
+  .faucet-form button {
+    margin: 10px 0 0;
+    white-space: normal;
+  }
+}
