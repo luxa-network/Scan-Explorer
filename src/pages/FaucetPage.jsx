@@ -6,7 +6,7 @@ import { fetchWithFallback } from '../lib.js';
 
 const FAUCET_API = import.meta.env.VITE_FAUCET_API || 'https://faucet.luxaecosystem.xyz/api/faucet/provider';
 const FAUCET_POOL_ADDR = 'cosmos12xacdgeg0futlfywwv265e0mpx8e8mmagz8g42';
-const CLAIM_AMOUNT = '0.5 ATOM (500,000 uatom)';
+const CLAIM_AMOUNT = '0.1 ATOM (100,000 uatom)';
 
 export default function FaucetPage({ chain }) {
   const { acct, setPicker } = useKeplr();
@@ -33,19 +33,19 @@ export default function FaucetPage({ chain }) {
       signal: controller.signal,
     })
       .then(async response => {
-        if (!response.ok) throw new Error(`LCD request failed (HTTP ${response.status})`);
+        if (!response.ok) throw new Error(`LCD request failed (HTTP ${response.status}).`);
         return response.json();
       })
       .then(data => {
         if (controller.signal.aborted) return;
         const balance = data?.balances?.find(item => item.denom === chain.denom);
         const atoms = balance ? Number(balance.amount) / 10 ** chain.decimals : 0;
-        if (!Number.isFinite(atoms)) throw new Error('Il saldo del faucet non è valido.');
+        if (!Number.isFinite(atoms)) throw new Error('The faucet balance is invalid.');
         setPoolBalance(`${atoms.toFixed(2)} ${chain.display}`);
       })
       .catch(fetchError => {
         if (fetchError.name !== 'AbortError' && !controller.signal.aborted) {
-          setPoolError(`Impossibile caricare il saldo del faucet: ${fetchError.message || 'errore sconosciuto'}`);
+          setPoolError(`Unable to load faucet balance: ${fetchError.message || 'unknown error'}`);
         }
       });
 
@@ -59,11 +59,11 @@ export default function FaucetPage({ chain }) {
 
     const target = address.trim();
     if (!isSupported) {
-      setError('Il faucet è disponibile solo sulla Cosmos Provider Testnet.');
+      setError('The faucet is available only on Cosmos Provider Testnet.');
       return;
     }
     if (!target.startsWith(`${chain.prefix}1`)) {
-      setError(`Inserisci un indirizzo valido con prefisso ${chain.prefix}1...`);
+      setError(`Enter a valid address with the ${chain.prefix}1... prefix.`);
       return;
     }
 
@@ -78,10 +78,11 @@ export default function FaucetPage({ chain }) {
       try {
         data = await response.json();
       } catch {
-        throw new Error(`Risposta non valida dal faucet (HTTP ${response.status}).`);
+        throw new Error(`The faucet returned an invalid response (HTTP ${response.status}).`);
       }
       if (!response.ok) {
-        throw new Error(data?.detail || `Errore durante la richiesta al faucet (HTTP ${response.status}).`);
+        const detail = typeof data?.detail === 'string' ? ` Dettaglio: ${data.detail}` : '';
+        throw new Error(`Faucet request failed (HTTP ${response.status}).${detail}`);
       }
 
       let txHash = data?.txhash || '';
@@ -105,7 +106,7 @@ export default function FaucetPage({ chain }) {
       });
       setAddress('');
     } catch (requestError) {
-      setError(requestError.message || 'Impossibile contattare il server del faucet.');
+      setError(requestError.message || 'Unable to contact the faucet server.');
     } finally {
       setLoading(false);
     }
@@ -118,9 +119,9 @@ export default function FaucetPage({ chain }) {
           <span className="faucet-ico" aria-hidden="true"><Droplets size={24} /></span>
           <div>
             <span className="faucet-tag">Cosmos ICS Testnet · provider</span>
-            <h2>Faucet Testnet Provider</h2>
+            <h2>Provider Testnet Faucet</h2>
             <p className="muted">
-              Richiedi <strong>0.5 ATOM (500,000 uatom)</strong> per testare validatori e consumer chain nell&apos;ecosistema LUXA.
+              Request <strong>0.1 ATOM (100,000 uatom)</strong> to test validators and consumer chains in the LUXA ecosystem.
             </p>
           </div>
         </div>
@@ -129,26 +130,26 @@ export default function FaucetPage({ chain }) {
           <div className="faucet-alert warn" role="status">
             <AlertCircle size={18} />
             <div>
-              <strong>Faucet disponibile solo su testnet:</strong>{' '}
+              <strong>Testnet faucet only:</strong>{' '}
               <Link to="/cosmos-provider-testnet/faucet">Cosmos Provider Testnet (provider)</Link>.
             </div>
           </div>
         ) : (
           <>
             <div className="faucet-pool">
-              <span>Saldo del faucet</span>
-              <strong>{poolBalance || (poolError ? 'Non disponibile' : 'Caricamento...')}</strong>
+              <span>Faucet balance</span>
+              <strong>{poolBalance || (poolError ? 'Unavailable' : 'Loading...')}</strong>
               {poolError && <p className="faucet-error" role="status">{poolError}</p>}
             </div>
 
             {!acct && (
               <button type="button" className="stake-btn ghost faucet-connect" onClick={() => setPicker(true)}>
-                <Wallet size={16} /> Connetti wallet
+                <Wallet size={16} /> Connect wallet
               </button>
             )}
 
             <form className="faucet-form" onSubmit={handleClaim}>
-              <label htmlFor="faucet-address">Indirizzo wallet (cosmos1...)</label>
+              <label htmlFor="faucet-address">Wallet address (cosmos1...)</label>
               <input
                 id="faucet-address"
                 value={address}
@@ -160,7 +161,7 @@ export default function FaucetPage({ chain }) {
                 required
               />
               <button type="submit" disabled={loading || !address.trim()}>
-                <Droplets size={16} /> {loading ? 'Invio transazione in corso...' : 'Richiedi 0.5 ATOM'}
+                <Droplets size={16} /> {loading ? 'Sending request...' : 'Request 0.1 ATOM'}
               </button>
             </form>
 
@@ -169,14 +170,14 @@ export default function FaucetPage({ chain }) {
               <div className="faucet-alert success" role="status">
                 <CheckCircle2 size={18} />
                 <div>
-                  <strong>Token inviati con successo!</strong>
-                  <p>Indirizzo: <code>{result.address}</code></p>
-                  <p>Importo: <code>{result.amount}</code> ({result.chainId})</p>
+                  <strong>Tokens sent successfully!</strong>
+                  <p>Address: <code>{result.address}</code></p>
+                  <p>Amount: <code>{result.amount}</code> (chain: {result.chainId})</p>
                   {result.txHash && (
                     <>
-                      <p className="faucet-tx-hash">Tx Hash: <code>{result.txHash}</code></p>
+                      <p className="faucet-tx-hash">Transaction hash: <code>{result.txHash}</code></p>
                       <Link to={`/${chain.id}/tx/${result.txHash}`}>
-                        Visualizza transazione <ExternalLink size={14} />
+                        View transaction details <ExternalLink size={14} />
                       </Link>
                     </>
                   )}
