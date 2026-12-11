@@ -318,7 +318,7 @@ function Shell() {
               alt={C.name}
               width={42}
               height={42}
-              className={`chain-logo${C.id === 'luxa' ? ' chain-logo-luxa' : ''}`}
+              className={`chain-logo${C.id === 'luxa' ? ' chain-logo-luxa' : ''}${C.type === 'testnet' ? ' chain-logo-testnet' : ' chain-logo-mainnet'}`}
             />
           )}
           <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />

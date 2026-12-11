@@ -1712,3 +1712,38 @@ nav {
     white-space: normal;
   }
 }
+
+.chain-logo-mainnet {
+  border-color: #10b981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+}
+
+.brand:hover .chain-logo-mainnet {
+  border-color: #34d399;
+}
+
+.chain-logo-testnet {
+  border-color: #fbbf24;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+}
+
+.brand:hover .chain-logo-testnet {
+  border-color: #fbbf24;
+}
+
+[data-theme="light"] header .chain-logo-mainnet {
+  border-color: #10b981;
+}
+
+[data-theme="light"] header .brand:hover .chain-logo-mainnet {
+  border-color: #34d399;
+}
+
+[data-theme="light"] header .chain-logo-testnet {
+  border-color: #fbbf24;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+}
+
+[data-theme="light"] header .brand:hover .chain-logo-testnet {
+  border-color: #fbbf24;
+}
