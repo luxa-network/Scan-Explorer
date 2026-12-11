@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Droplets, ExternalLink, Wallet } from 'lucide-react';
-import { useKeplr } from './keplr.jsx';
-import { fetchWithFallback } from './lib.js';
+import { useKeplr } from '../keplr.jsx';
+import { fetchWithFallback } from '../lib.js';
 
 const FAUCET_API = import.meta.env.VITE_FAUCET_API || 'https://faucet.luxaecosystem.xyz/api/faucet/provider';
 const FAUCET_POOL_ADDR = 'cosmos12xacdgeg0futlfywwv265e0mpx8e8mmagz8g42';
-const CLAIM_AMOUNT = '0.5 ATOM (500000uatom)';
+const CLAIM_AMOUNT = '0.5 ATOM (500,000 uatom)';
 
 export default function FaucetPage({ chain }) {
   const { acct, setPicker } = useKeplr();
@@ -40,12 +40,12 @@ export default function FaucetPage({ chain }) {
         if (controller.signal.aborted) return;
         const balance = data?.balances?.find(item => item.denom === chain.denom);
         const atoms = balance ? Number(balance.amount) / 10 ** chain.decimals : 0;
-        if (!Number.isFinite(atoms)) throw new Error('The faucet balance returned an invalid amount.');
+        if (!Number.isFinite(atoms)) throw new Error('Il saldo del faucet non è valido.');
         setPoolBalance(`${atoms.toFixed(2)} ${chain.display}`);
       })
       .catch(fetchError => {
         if (fetchError.name !== 'AbortError' && !controller.signal.aborted) {
-          setPoolError(fetchError.message || 'Unable to load faucet balance.');
+          setPoolError(`Impossibile caricare il saldo del faucet: ${fetchError.message || 'errore sconosciuto'}`);
         }
       });
 
@@ -59,11 +59,11 @@ export default function FaucetPage({ chain }) {
 
     const target = address.trim();
     if (!isSupported) {
-      setError('The faucet is only available on Cosmos Provider Testnet.');
+      setError('Il faucet è disponibile solo sulla Cosmos Provider Testnet.');
       return;
     }
     if (!target.startsWith(`${chain.prefix}1`)) {
-      setError(`Please enter a valid ${chain.name} (${chain.prefix}1...) address.`);
+      setError(`Inserisci un indirizzo valido con prefisso ${chain.prefix}1...`);
       return;
     }
 
@@ -78,10 +78,10 @@ export default function FaucetPage({ chain }) {
       try {
         data = await response.json();
       } catch {
-        throw new Error(`Faucet returned an invalid response (HTTP ${response.status}).`);
+        throw new Error(`Risposta non valida dal faucet (HTTP ${response.status}).`);
       }
       if (!response.ok) {
-        throw new Error(data?.detail || `Faucet error (HTTP ${response.status})`);
+        throw new Error(data?.detail || `Errore durante la richiesta al faucet (HTTP ${response.status}).`);
       }
 
       let txHash = data?.txhash || '';
@@ -94,12 +94,18 @@ export default function FaucetPage({ chain }) {
         }
       }
 
+      const txHashValue = typeof txHash === 'string' && /^[\da-f]{64}$/i.test(txHash)
+        ? txHash.toUpperCase()
+        : '';
       setResult({
-        address: target,
-        txHash: /^[\da-f]{64}$/i.test(txHash) ? txHash.toUpperCase() : '',
+        address: typeof data?.address === 'string' ? data.address : target,
+        amount: data?.amount == null ? CLAIM_AMOUNT : String(data.amount),
+        chainId: typeof data?.chain_id === 'string' ? data.chain_id : chain.chainId,
+        txHash: txHashValue,
       });
+      setAddress('');
     } catch (requestError) {
-      setError(requestError.message || 'Unable to send testnet tokens right now.');
+      setError(requestError.message || 'Impossibile contattare il server del faucet.');
     } finally {
       setLoading(false);
     }
@@ -111,9 +117,10 @@ export default function FaucetPage({ chain }) {
         <div className="faucet-head">
           <span className="faucet-ico" aria-hidden="true"><Droplets size={24} /></span>
           <div>
-            <h2>{chain.name} Faucet</h2>
+            <span className="faucet-tag">Cosmos ICS Testnet · provider</span>
+            <h2>Faucet Testnet Provider</h2>
             <p className="muted">
-              Request free testnet <strong>{chain.display}</strong> for transactions, staking, and IBC testing on <code>{chain.chainId}</code>.
+              Richiedi <strong>0.5 ATOM (500,000 uatom)</strong> per testare validatori e consumer chain nell&apos;ecosistema LUXA.
             </p>
           </div>
         </div>
@@ -122,37 +129,38 @@ export default function FaucetPage({ chain }) {
           <div className="faucet-alert warn" role="status">
             <AlertCircle size={18} />
             <div>
-              <strong>Testnet faucet only:</strong> distribution is available on{' '}
+              <strong>Faucet disponibile solo su testnet:</strong>{' '}
               <Link to="/cosmos-provider-testnet/faucet">Cosmos Provider Testnet (provider)</Link>.
             </div>
           </div>
         ) : (
           <>
             <div className="faucet-pool">
-              <span>Faucet balance</span>
-              <strong>{poolBalance || (poolError ? 'Unavailable' : 'Loading...')}</strong>
+              <span>Saldo del faucet</span>
+              <strong>{poolBalance || (poolError ? 'Non disponibile' : 'Caricamento...')}</strong>
               {poolError && <p className="faucet-error" role="status">{poolError}</p>}
             </div>
 
             {!acct && (
               <button type="button" className="stake-btn ghost faucet-connect" onClick={() => setPicker(true)}>
-                <Wallet size={16} /> Connect wallet
+                <Wallet size={16} /> Connetti wallet
               </button>
             )}
 
             <form className="faucet-form" onSubmit={handleClaim}>
-              <label htmlFor="faucet-address">Testnet wallet address</label>
+              <label htmlFor="faucet-address">Indirizzo wallet (cosmos1...)</label>
               <input
                 id="faucet-address"
                 value={address}
                 onChange={event => setAddress(event.target.value)}
-                placeholder={`${chain.prefix}1...`}
+                placeholder="cosmos1..."
                 autoComplete="off"
                 spellCheck="false"
+                disabled={loading}
                 required
               />
-              <button type="submit" disabled={loading}>
-                <Droplets size={16} /> {loading ? 'Requesting...' : `Request ${CLAIM_AMOUNT}`}
+              <button type="submit" disabled={loading || !address.trim()}>
+                <Droplets size={16} /> {loading ? 'Invio transazione in corso...' : 'Richiedi 0.5 ATOM'}
               </button>
             </form>
 
@@ -161,12 +169,16 @@ export default function FaucetPage({ chain }) {
               <div className="faucet-alert success" role="status">
                 <CheckCircle2 size={18} />
                 <div>
-                  <strong>Request sent to {result.address}</strong>
-                  <p>{CLAIM_AMOUNT} requested.</p>
+                  <strong>Token inviati con successo!</strong>
+                  <p>Indirizzo: <code>{result.address}</code></p>
+                  <p>Importo: <code>{result.amount}</code> ({result.chainId})</p>
                   {result.txHash && (
-                    <Link to={`/${chain.id}/tx/${result.txHash}`}>
-                      View transaction <ExternalLink size={14} />
-                    </Link>
+                    <>
+                      <p className="faucet-tx-hash">Tx Hash: <code>{result.txHash}</code></p>
+                      <Link to={`/${chain.id}/tx/${result.txHash}`}>
+                        Visualizza transazione <ExternalLink size={14} />
+                      </Link>
+                    </>
                   )}
                 </div>
               </div>

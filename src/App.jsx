@@ -7,7 +7,7 @@ import {
   BlocksList, TransactionsList, Assets, Parameters, Contracts, ContractDetail,
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
-import FaucetPage from './FaucetPage.jsx';
+import FaucetPage from './pages/FaucetPage.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
