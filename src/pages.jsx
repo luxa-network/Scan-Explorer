@@ -2451,6 +2451,11 @@ export function Staking() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
   const [tick, setTick] = useState(0);
+  const [validatorPage, setValidatorPage] = useState(1);
+
+  useEffect(() => {
+    setValidatorPage(1);
+  }, [chain, tick]);
 
   const s = useApi(async () => {
     const valsRes = await api(BONDED);
@@ -2533,6 +2538,10 @@ export function Staking() {
         delegations.map(item => [item.delegation.validator_address, BigInt(item.balance.amount)])
       );
       const totalStaked = delegations.reduce((total, item) => total + BigInt(item.balance.amount), 0n);
+      const totalValidatorPages = Math.max(1, Math.ceil(validators.length / VALIDATORS_PER_PAGE));
+      const safeValidatorPage = Math.min(validatorPage, totalValidatorPages);
+      const validatorStart = (safeValidatorPage - 1) * VALIDATORS_PER_PAGE;
+      const pagedValidators = validators.slice(validatorStart, validatorStart + VALIDATORS_PER_PAGE);
 
       return (<>
         <div className="stake-head">
@@ -2569,14 +2578,14 @@ export function Staking() {
           <Card k="Pending Rewards" v={`${fmtCompact(rewards)} ${C.display}`} hint="Available to claim" />
         </div>
 
-        <h2>Choose a Validator</h2>
+        <h2>Choose a Validator ({validators.length})</h2>
         <Table
           head={['#', 'Validator', 'Voting Power', 'Commission', 'Your Stake', 'Action']}
-          rows={validators.map((validator, index) => {
+          rows={pagedValidators.map((validator, index) => {
             const myStake = stakedMap.get(validator.operator_address) || 0n;
             const moniker = validator.description?.moniker || 'Validator';
             return [
-              index + 1,
+              validatorStart + index + 1,
               <div className="val-cell">
                 <ValidatorAvatar
                   moniker={moniker}
@@ -2612,6 +2621,30 @@ export function Staking() {
             ];
           })}
         />
+        {validators.length > VALIDATORS_PER_PAGE && (
+          <div className="val-uptime-pager" aria-label="Validator list pagination">
+            <button
+              type="button"
+              className="val-page-btn"
+              onClick={() => setValidatorPage(page => Math.max(1, page - 1))}
+              disabled={safeValidatorPage <= 1}
+            >
+              ← Prev
+            </button>
+            <span className="val-page-info">
+              Page <strong>{safeValidatorPage}</strong> of <strong>{totalValidatorPages}</strong>
+              {' '}({VALIDATORS_PER_PAGE} validators per page)
+            </span>
+            <button
+              type="button"
+              className="val-page-btn"
+              onClick={() => setValidatorPage(page => Math.min(totalValidatorPages, page + 1))}
+              disabled={safeValidatorPage >= totalValidatorPages}
+            >
+              Next →
+            </button>
+          </div>
+        )}
 
         {modal && (
           <div className="modal" onClick={() => !busy && setModal(null)}>
