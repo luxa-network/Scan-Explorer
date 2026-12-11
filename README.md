@@ -40,6 +40,8 @@ npm run build   # output in dist/
 Cloudflare Pages / Vercel / Netlify: build command `npm run build`, output directory `dist`.
 LCD and RPC servers must send CORS headers (`Access-Control-Allow-Origin`) or the browser will block requests. Some features also use external services such as Skip Go and CoinGecko.
 
+<img width="1347" height="607" alt="image" src="https://github.com/user-attachments/assets/1472f876-3dab-4d5a-a148-4a41cc515d43" />
+
 ## Add another network
 
 Open `chains.json` and add one object for each distinct blockchain, matching the `Chain` interface in `src/types/chain.ts`. Do not add duplicate entries for validators or endpoint providers; for example, LUXA (`luxa-1`) must have one network entry:
@@ -107,5 +109,6 @@ Validators and community builders who contributed networks, RPC/LCD endpoints, o
 | **Yassine Ouaadil** | Founder & Lead Architect (`luxa-1`) | Core Protocol, Explorer & Architecture |
 
 ### How to Be Listed
+<img width="869" height="584" alt="image" src="https://github.com/user-attachments/assets/864c9920-a884-443f-870e-bc0037aa785c" />
 
 Contributor entries in [`public/contributors.json`](public/contributors.json) should reflect a verifiable contribution, such as merged code, a distinct network integration, an active `luxa-1` validator, or a live public RPC/LCD endpoint. To request listing, open a pull request using the existing four-field schema: `name`, `role`, `github`, and `contribution`.
