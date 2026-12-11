@@ -9,7 +9,7 @@ import {
 import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
 import Navbar from './components/Navbar.jsx';
-import CosmosDeFiHub, { DEFI_SUPPORTED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
+import CosmosDeFiHub, { DEFI_EXCLUDED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
@@ -347,7 +347,7 @@ function Shell() {
             {openMenu === 'blockchain' && (
               <div className="nav-drop-menu" role="menu">
                 <NavLink to={'/' + C.id} end className="nav-drop-item"><HomeIcon size={15} /> Overview</NavLink>
-                {DEFI_SUPPORTED_CHAIN_IDS.includes(C.chainId) && (
+                {!DEFI_EXCLUDED_CHAIN_IDS.includes(C.chainId) && (
                   <NavLink to={to('/defi')} className="nav-drop-item"><ArrowLeftRight size={15} /> DeFi Hub</NavLink>
                 )}
                 <NavLink to={to('/blocks')} className="nav-drop-item"><Box size={15} /> Blocks</NavLink>

@@ -18,10 +18,10 @@ import {
 import { chains, fetchWithFallback, withEndpointFallback } from '../lib.js';
 import { useKeplr } from '../keplr.jsx';
 
-export const DEFI_SUPPORTED_CHAIN_IDS = ['cosmoshub-4', 'osmosis-1', 'provider'];
+export const DEFI_EXCLUDED_CHAIN_IDS = ['luxa-1'];
 
 const NETWORKS = chains
-  .filter(chain => DEFI_SUPPORTED_CHAIN_IDS.includes(chain.chainId))
+  .filter(chain => !DEFI_EXCLUDED_CHAIN_IDS.includes(chain.chainId))
   .map(chain => ({
     id: chain.id,
     chainId: chain.chainId,
@@ -117,7 +117,7 @@ function normalizeSkipMessages(rawMessages) {
   });
 }
 
-/* Avatar Token con fallback automatico alle iniziali se il logo remoto non carica */
+/* Use token initials when the remote logo cannot load. */
 function TokenBadge({ symbol, logoUri, size = 24 }) {
   const [broken, setBroken] = useState(false);
 
@@ -150,7 +150,7 @@ function TokenBadge({ symbol, logoUri, size = 24 }) {
   );
 }
 
-/* Dropdown Rete in alto con logo chain e badge giallo Testnet */
+/* Network dropdown with a chain logo and a yellow Testnet badge. */
 function NetworkDropdown({ networks, selected, onSelect }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -200,7 +200,7 @@ function NetworkDropdown({ networks, selected, onSelect }) {
   );
 }
 
-/* Selettore Token con loghi reali e barra di ricerca interna */
+/* Token picker with logos and an integrated search field. */
 function TokenPickerButton({ token, tokens, onSelect, label }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -428,8 +428,6 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     setCatalogLoading(true);
     setCatalogError('');
     setSkipTokens([]);
-    setFromToken(null);
-    setToToken(null);
     setSwapQuote(null);
 
     async function loadCatalog() {
@@ -477,8 +475,12 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
           || tokens.find(token => token.chainId !== defaultFrom?.chainId || token.denom !== defaultFrom?.denom);
 
         setSkipTokens(tokens);
-        setFromToken(defaultFrom || null);
-        setToToken(defaultTo || null);
+        setFromToken(current =>
+          sourceTokens.find(token => current && tokenKey(token) === tokenKey(current)) || defaultFrom || null
+        );
+        setToToken(current =>
+          tokens.find(token => current && tokenKey(token) === tokenKey(current)) || defaultTo || null
+        );
         if (!defaultFrom) {
           setCatalogError(`Skip Go has no source assets listed for ${network.name}.`);
         }
@@ -583,6 +585,23 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     const feeReserve = fromToken.denom === network.denom ? 15000n : 0n;
     const usable = raw > feeReserve ? raw - feeReserve : 0n;
     setSwapAmount(formatUnits(usable.toString(), fromToken.decimals, fromToken.decimals).replace(/,/g, ''));
+  };
+
+  const handleFlipTokens = () => {
+    if (!fromToken || !toToken) return;
+    const targetNetwork = NETWORK_BY_CHAIN_ID.get(toToken.chainId);
+    if (!targetNetwork) return;
+
+    if (targetNetwork.chainId !== network.chainId) {
+      setSelectedChainId(targetNetwork.chainId);
+      navigate(`/${targetNetwork.id}/defi`);
+    }
+
+    const previousFrom = fromToken;
+    setFromToken(toToken);
+    setToToken(previousFrom);
+    setSwapAmount('');
+    setSwapQuote(null);
   };
 
   const executeSwap = async event => {
@@ -847,7 +866,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
 
   return (
     <div className="scan-defi-page">
-      {/* SIDEBAR INTEGRATA CON LOGO DELLA CHAIN */}
+      {/* Sidebar with the selected chain logo */}
       <aside className="scan-defi-sidebar">
         <div className="scan-defi-chain-identity">
           <TokenBadge symbol={network.symbol} logoUri={network.logo} size={32} />
@@ -878,9 +897,9 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
         </nav>
       </aside>
 
-      {/* AREA PRINCIPALE INTEGRATA NELLA PAGINA */}
+      {/* Main content area */}
       <main className="scan-defi-main">
-        {/* BARRA SUPERIORE CON SELETTORE RETE + BADGE TESTNET GIALLO */}
+        {/* Header with network selector and yellow Testnet badge */}
         <header className="scan-defi-header">
           <div>
             <h1>{network.name} Banking &amp; Swap</h1>
@@ -896,7 +915,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
 
         {!isSupportedRoute && (
           <div className="scan-defi-alert error" role="alert">
-            <AlertCircle size={16} /> Select Cosmos Hub, Osmosis, or Cosmos Provider Testnet above.
+            <AlertCircle size={16} /> The DeFi Hub is not available for this chain. Choose another network above.
           </div>
         )}
         {!walletAddress && (
@@ -978,9 +997,20 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
               </div>
 
               <div className="scan-swap-separator">
-                <span className="scan-swap-icon" aria-hidden="true">
+                <button
+                  type="button"
+                  className="scan-swap-icon"
+                  onClick={handleFlipTokens}
+                  disabled={!fromToken || !toToken || !NETWORK_BY_CHAIN_ID.has(toToken.chainId)}
+                  title={
+                    toToken && !NETWORK_BY_CHAIN_ID.has(toToken.chainId)
+                      ? `Switch to ${toToken.chainName} to swap from it`
+                      : 'Reverse token order'
+                  }
+                  aria-label="Reverse token order"
+                >
                   <ArrowLeftRight size={15} />
-                </span>
+                </button>
               </div>
 
               {/* BOX TO */}
@@ -1216,7 +1246,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
           </div>
         )}
 
-        {/* ESITO TRANSAZIONE */}
+        {/* Transaction result */}
         {transaction.error && (
           <div className="scan-defi-alert error" role="alert"><AlertCircle size={16} /> {transaction.error}</div>
         )}
