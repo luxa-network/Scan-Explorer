@@ -2,6 +2,17 @@
 
 All notable changes to **Scan Explorer** (`luxa-network/Scan-Explorer`) are documented in this file.
 
+## [Unreleased] — 2026-12-11
+
+### Added
+- **Osmosis-Style DeFi Hub (`/:chain/defi`):** Added a dark-purple interface with a perspective-grid background and sidebar navigation for Trade, Send, Stake, and Portfolio.
+- **Skip Go Token Swaps:** Added a searchable Cosmos asset catalog, live quote estimates, slippage controls, and Keplr transaction signing.
+- **Staking & Reward Management:** Added validator delegation, staking reward claims, and a max-amount control that reserves native-token fees for swaps.
+- **Token Transfers & Activity History:** Added multi-denomination transfers with optional memos, plus an in-session activity history for confirmed transactions.
+
+### Scope
+- Governance and voting actions are not part of the DeFi Hub; the explorer's existing governance features remain separate.
+
 ## [v0.4.0] — 2026-12-10
 
 ### Added

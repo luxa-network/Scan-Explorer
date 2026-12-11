@@ -4,6 +4,13 @@ Thank you for contributing to open-source, zero-backend infrastructure for the *
 
 ---
 
+## Code of Conduct & Security
+
+- **Conduct:** The [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md) applies throughout this repository and all LUXA community spaces. Report concerns privately to **conduct@luxaecosystem.xyz**.
+- **Security:** Never open a public issue, pull request, or discussion for a suspected vulnerability. Report security issues privately through our security policy (`SECURITY.md`) or directly to the core maintainers.
+
+---
+
 ## Ways to Contribute
 
 ### 1. Add a Blockchain (`chains.json`) — New Chains Only
@@ -28,6 +35,7 @@ Thank you for contributing to open-source, zero-backend infrastructure for the *
 
 ### 4. Implement Roadmap Features
 
+- **DeFi & Banking Hub:** Expand multi-chain Skip Go routing, portfolio analytics, and Keplr transaction UX.
 - **CosmWasm Contracts:** Code ID browser, contract state/query explorer, and execution history.
 - **Governance Improvements:** Expand proposal details, deposit information, vote breakdowns, and support for additional Cosmos SDK governance versions.
 - **Internationalization (i18n):** Multi-language UI support (English, Arabic, French, Spanish, Russian, and Turkish), including RTL layout support where applicable.
@@ -46,43 +54,6 @@ Thank you for contributing to open-source, zero-backend infrastructure for the *
 1. **Fork & Clone**
 
    ```bash
-   git clone https://github.com/<your-username>/luxa-explorer.git
+   git clone [https://github.com/](https://github.com/)<your-username>/luxa-explorer.git
    cd luxa-explorer
    npm install
-   ```
-
-2. **Create a Feature Branch**
-
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
-
-3. **Run the Development Server**
-
-   ```bash
-   npm run dev
-   ```
-
-4. **Run Pre-PR Checks (Required)**
-
-   Before opening a Pull Request, verify that TypeScript types, the production build, and `chains.json` validation all pass locally:
-
-   ```bash
-   npm run typecheck
-   npm run build
-   python scripts/validate_chains.py
-   ```
-
-## Pull Request Standards
-
-- **Focused Scope:** Keep each PR dedicated to a distinct, non-existing blockchain addition, uniform contributor update, bug fix, or feature. Duplicate chains are never accepted.
-- **Equal & Unified Model:** Follow the exact integration model — no custom styling, extra links, or self-promotion to stand out. Everyone is treated equally.
-- **Commit Messages:** Use clear, descriptive prefixes such as `feat:`, `fix:`, `chore:`, `docs:`, or `ci:`.
-- **No Heavy Runtime Dependencies:** Keep the client bundle fast and dependency-light; avoid introducing backend servers or unnecessary UI frameworks.
-- **Visual Verification:** For UI/CSS changes, attach before-and-after screenshots (desktop and mobile) in the PR description.
-- **Endpoint Verification:** For primary endpoint updates in `chains.json`, confirm that both `rpc` and `lcd` URLs are live, HTTPS-secured, and CORS-enabled. Provider endpoint contributions belong in `public/contributors.json`.
-
-## Need Help or Want to Coordinate?
-
-- Browse open issues labeled **`good first issue`** or **`help wanted`** in the repository.
-- Open a GitHub Issue before starting large architectural or multi-page features so we can align on design and scope

@@ -9,6 +9,7 @@ import {
 import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
 import Navbar from './components/Navbar.jsx';
+import CosmosDeFiHub, { DEFI_SUPPORTED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
@@ -304,7 +305,7 @@ function Shell() {
     nav(network === 'testnet' ? `/${targetChain.id}/faucet` : `/${targetChain.id}`);
   };
 
-  const isBlockchainActive = ['/blocks', '/transactions', '/assets', '/parameters', '/ibc', '/contracts', '/block/', '/tx/'].some(p => pathname.includes(p));
+  const isBlockchainActive = ['/blocks', '/transactions', '/assets', '/parameters', '/ibc', '/contracts', '/block/', '/tx/', '/defi'].some(p => pathname.includes(p));
   const isStakingGovActive = ['/validators', '/uptime', '/staking', '/calculator', '/governance'].some(p => pathname.includes(p));
   const isEcosystemActive = pathname === '/' || pathname.endsWith('/info') || pathname.includes('/contributors') || pathname.endsWith('/faucet');
 
@@ -345,6 +346,9 @@ function Shell() {
             {openMenu === 'blockchain' && (
               <div className="nav-drop-menu" role="menu">
                 <NavLink to={'/' + C.id} end className="nav-drop-item"><HomeIcon size={15} /> Overview</NavLink>
+                {DEFI_SUPPORTED_CHAIN_IDS.includes(C.chainId) && (
+                  <NavLink to={to('/defi')} className="nav-drop-item"><ArrowLeftRight size={15} /> DeFi Hub</NavLink>
+                )}
                 <NavLink to={to('/blocks')} className="nav-drop-item"><Box size={15} /> Blocks</NavLink>
                 <NavLink to={to('/transactions')} className="nav-drop-item"><ArrowLeftRight size={15} /> Transactions</NavLink>
                 <NavLink to={to('/assets')} className="nav-drop-item"><Coins size={15} /> Assets</NavLink>
@@ -445,6 +449,7 @@ function Shell() {
             <Route path="/:chain/validators/:valoper" element={<ValidatorDetail />} />
             <Route path="/:chain/uptime" element={<Uptime />} />
             <Route path="/:chain/staking" element={<Staking />} />
+            <Route path="/:chain/defi" element={<CosmosDeFiHub initialChainId={C.chainId} />} />
             <Route path="/:chain/calculator" element={<StakingCalculator />} />
             <Route path="/:chain/governance" element={<Governance />} />
             <Route path="/:chain/governance/:id" element={<ProposalDetail />} />
