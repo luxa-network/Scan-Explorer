@@ -20,6 +20,7 @@ const chainInfo = c => ({
   rpc: getPreferredEndpoint(c, 'rpc'), rest: getPreferredEndpoint(c, 'lcd'),
   bip44: { coinType: c.coinType ?? 118 }, bech32Config: bech32(c.prefix),
   currencies: [cur(c)], stakeCurrency: cur(c),
+  ...(c.chainId === 'provider' ? { features: ['stargate', 'ibc-transfer'] } : {}),
   // Check gasPriceStep against the node's minimum-gas-prices before enabling transactions.
   feeCurrencies: [{ ...cur(c), gasPriceStep: c.gasPriceStep ?? { low: 0.01, average: 0.025, high: 0.04 } }],
 });
@@ -62,15 +63,23 @@ async function connectSpiderVault(c) {
 async function connectKeplr(c) {
   const k = window.keplr;
   if (!k || isSpiderWallet(k)) throw new Error('NO_KEPLR');
-  try { await k.enable(c.chainId); }
-  catch (e) {
-    if (!/no chain info/i.test(e?.message || '')) throw e;
-    await Promise.all([
-      fetchWithFallback(c, 'rpc', '/status').then(response => response.arrayBuffer()),
-      fetchWithFallback(c, 'lcd', '/cosmos/base/tendermint/v1beta1/node_info').then(response => response.arrayBuffer()),
-    ]);
-    await k.experimentalSuggestChain(chainInfo(c)); // adds the network to Keplr if it is unknown
+  if (c.chainId === 'provider') {
+    if (typeof k.experimentalSuggestChain !== 'function') {
+      throw new Error('This Keplr version cannot add custom networks. Update Keplr and try again.');
+    }
+    await k.experimentalSuggestChain(chainInfo(c));
     await k.enable(c.chainId);
+  } else {
+    try { await k.enable(c.chainId); }
+    catch (e) {
+      if (!/no chain info/i.test(e?.message || '')) throw e;
+      await Promise.all([
+        fetchWithFallback(c, 'rpc', '/status').then(response => response.arrayBuffer()),
+        fetchWithFallback(c, 'lcd', '/cosmos/base/tendermint/v1beta1/node_info').then(response => response.arrayBuffer()),
+      ]);
+      await k.experimentalSuggestChain(chainInfo(c)); // adds the network to Keplr if it is unknown
+      await k.enable(c.chainId);
+    }
   }
   const key = await k.getKey(c.chainId);
   return { address: key.bech32Address, name: key.name, id: c.id, provider: 'keplr', providerName: 'Keplr' };
