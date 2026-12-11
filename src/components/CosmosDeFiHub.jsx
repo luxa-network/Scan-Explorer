@@ -1,18 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GasPrice } from '@cosmjs/stargate';
+import { SigningCosmWasmClient } from '@cosmjs/cosmwasm-stargate';
 import {
   AlertCircle,
-  ArrowLeftRight,
+  ArrowUpDown,
   Award,
+  Box,
   CheckCircle2,
   ChevronDown,
   Clock,
+  Coins,
   ExternalLink,
+  Info,
+  Network,
   PieChart,
   Search,
   Send,
   ShieldCheck,
+  TrendingUp,
+  Users,
   X,
 } from 'lucide-react';
 import { chains, fetchWithFallback, withEndpointFallback } from '../lib.js';
@@ -34,8 +41,9 @@ const NETWORKS = chains
     gasPrice: `${chain.gasPriceStep?.average ?? 0.025}${chain.denom}`,
     chain,
   }));
+
 const NETWORK_BY_CHAIN_ID = new Map(NETWORKS.map(network => [network.chainId, network]));
-const DEFAULT_CHAIN_ID = 'cosmoshub-4';
+const DEFAULT_CHAIN_ID = NETWORKS[0]?.chainId || 'cosmoshub-4';
 const EMPTY_BALANCES = { available: '0', staked: '0', rewards: '0', rewardValidators: [], byDenom: {}, coins: [] };
 const SKIP_API = 'https://api.skip.build';
 
@@ -74,8 +82,26 @@ async function responseJson(response, label) {
   return response.json();
 }
 
+function normalizeSkipMessages(rawMsgs) {
+  const encoder = new TextEncoder();
+  return rawMsgs.map(message => {
+    if (!message.msg_type_url || !message.msg) {
+      throw new Error('Skip Go returned an invalid swap message.');
+    }
+    const parsedValue = typeof message.msg === 'string' ? JSON.parse(message.msg) : { ...message.msg };
+    if (
+      message.msg_type_url === '/cosmwasm.wasm.v1.MsgExecuteContract' &&
+      parsedValue.msg &&
+      !(parsedValue.msg instanceof Uint8Array)
+    ) {
+      const jsonStr = typeof parsedValue.msg === 'string' ? parsedValue.msg : JSON.stringify(parsedValue.msg);
+      parsedValue.msg = encoder.encode(jsonStr);
+    }
+    return { typeUrl: message.msg_type_url, value: parsedValue };
+  });
+}
+
 async function connectSigningClient(network, signer) {
-  const { SigningCosmWasmClient } = await import('@cosmjs/cosmwasm-stargate');
   return withEndpointFallback(network.chain, 'rpc', endpoint =>
     SigningCosmWasmClient.connectWithSigner(endpoint, signer, {
       gasPrice: GasPrice.fromString(network.gasPrice),
@@ -83,47 +109,9 @@ async function connectSigningClient(network, signer) {
   );
 }
 
-function normalizeSkipMessages(rawMessages) {
-  if (!Array.isArray(rawMessages)) {
-    throw new Error('Skip Go returned an invalid message list.');
-  }
-
-  const encoder = new TextEncoder();
-  return rawMessages.map(message => {
-    if (!message?.msg_type_url || message.msg === undefined || message.msg === null) {
-      throw new Error('Skip Go returned an invalid swap message.');
-    }
-
-    const parsedValue = typeof message.msg === 'string' ? JSON.parse(message.msg) : message.msg;
-    if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
-      throw new Error('Skip Go returned an invalid swap message value.');
-    }
-    const value = { ...parsedValue };
-
-    if (message.msg_type_url === '/cosmwasm.wasm.v1.MsgExecuteContract') {
-      if (value.msg === undefined) {
-        throw new Error('Skip Go returned a CosmWasm message without a contract payload.');
-      }
-      if (!(value.msg instanceof Uint8Array)) {
-        const json = typeof value.msg === 'string' ? value.msg : JSON.stringify(value.msg);
-        value.msg = encoder.encode(json);
-      }
-    }
-
-    return {
-      typeUrl: message.msg_type_url,
-      value,
-    };
-  });
-}
-
-/* Use token initials when the remote logo cannot load. */
-function TokenBadge({ symbol, logoUri, size = 24 }) {
+function TokenBadge({ symbol, logoUri, size = 26 }) {
   const [broken, setBroken] = useState(false);
-
-  useEffect(() => {
-    setBroken(false);
-  }, [logoUri]);
+  useEffect(() => { setBroken(false); }, [logoUri]);
 
   if (logoUri && !broken) {
     return (
@@ -132,17 +120,16 @@ function TokenBadge({ symbol, logoUri, size = 24 }) {
         alt={symbol}
         width={size}
         height={size}
-        className="scan-token-img"
+        className="osmo-clean-logo"
         style={{ width: size, height: size }}
         onError={() => setBroken(true)}
       />
     );
   }
-
   return (
     <span
-      className="scan-token-fallback"
-      style={{ width: size, height: size, fontSize: Math.max(10, Math.floor(size * 0.44)) }}
+      className="osmo-clean-fallback"
+      style={{ width: size, height: size, fontSize: Math.max(10, Math.floor(size * 0.42)) }}
       aria-hidden="true"
     >
       {(symbol || '?').slice(0, 2).toUpperCase()}
@@ -150,7 +137,6 @@ function TokenBadge({ symbol, logoUri, size = 24 }) {
   );
 }
 
-/* Network dropdown with a chain logo and a yellow Testnet badge. */
 function NetworkDropdown({ networks, selected, onSelect }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -164,34 +150,29 @@ function NetworkDropdown({ networks, selected, onSelect }) {
   }, []);
 
   return (
-    <div className="scan-net-dropdown" ref={ref}>
-      <button
-        type="button"
-        className="scan-net-trigger"
-        onClick={() => setOpen(prev => !prev)}
-        aria-expanded={open}
-      >
+    <div className="osmo-net-wrap" ref={ref}>
+      <button type="button" className="osmo-net-btn" onClick={() => setOpen(v => !v)} aria-expanded={open}>
         <TokenBadge symbol={selected.symbol} logoUri={selected.logo} size={22} />
-        <span className="scan-net-name">{selected.name}</span>
-        {selected.type === 'testnet' && <span className="scan-testnet-badge">Testnet</span>}
+        <span>{selected.name}</span>
+        {selected.type === 'testnet' && <span className="osmo-testnet-pill">Testnet</span>}
         <ChevronDown size={15} />
       </button>
 
       {open && (
-        <div className="scan-net-menu" role="listbox">
+        <div className="osmo-net-menu" role="listbox">
           {networks.map(item => (
             <button
               key={item.chainId}
               type="button"
-              className={`scan-net-option ${item.chainId === selected.chainId ? 'is-selected' : ''}`}
+              className={`osmo-net-item ${item.chainId === selected.chainId ? 'is-active' : ''}`}
               onClick={() => {
                 onSelect(item.chainId);
                 setOpen(false);
               }}
             >
               <TokenBadge symbol={item.symbol} logoUri={item.logo} size={22} />
-              <span className="scan-net-option-label">{item.name}</span>
-              {item.type === 'testnet' && <span className="scan-testnet-badge">Testnet</span>}
+              <span className="osmo-net-item-name">{item.name}</span>
+              {item.type === 'testnet' && <span className="osmo-testnet-pill">Testnet</span>}
             </button>
           ))}
         </div>
@@ -200,7 +181,6 @@ function NetworkDropdown({ networks, selected, onSelect }) {
   );
 }
 
-/* Token picker with logos and an integrated search field. */
 function TokenPickerButton({ token, tokens, onSelect, label }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -217,7 +197,7 @@ function TokenPickerButton({ token, tokens, onSelect, label }) {
     <>
       <button
         type="button"
-        className="scan-token-trigger"
+        className="osmo-token-pill-btn"
         onClick={() => {
           setQuery('');
           setOpen(true);
@@ -226,63 +206,58 @@ function TokenPickerButton({ token, tokens, onSelect, label }) {
       >
         {token ? (
           <>
-            <TokenBadge symbol={token.symbol} logoUri={token.logoUri} size={24} />
-            <span className="scan-token-trigger-text">
+            <TokenBadge symbol={token.symbol} logoUri={token.logoUri} size={28} />
+            <span className="osmo-token-pill-label">
               <strong>{token.symbol}</strong>
               <small>{token.chainName}</small>
             </span>
           </>
         ) : (
-          <span>Select token</span>
+          <span>Select</span>
         )}
-        <ChevronDown size={15} />
+        <ChevronDown size={16} />
       </button>
 
       {open && (
-        <div className="scan-picker-backdrop" onClick={() => setOpen(false)}>
-          <div className="scan-picker-dialog" onClick={event => event.stopPropagation()}>
-            <div className="scan-picker-head">
+        <div className="osmo-modal-bg" onClick={() => setOpen(false)}>
+          <div className="osmo-modal-box" onClick={e => e.stopPropagation()}>
+            <div className="osmo-modal-top">
               <h3>{label}</h3>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close">
                 <X size={17} />
               </button>
             </div>
-
-            <div className="scan-picker-search">
+            <div className="osmo-modal-search">
               <Search size={15} />
               <input
                 type="search"
                 autoFocus
-                placeholder="Search by symbol, name, or network…"
+                placeholder="Search symbol or network…"
                 value={query}
-                onChange={event => setQuery(event.target.value)}
+                onChange={e => setQuery(e.target.value)}
               />
             </div>
-
-            <div className="scan-picker-list">
+            <div className="osmo-modal-list">
               {filtered.length === 0 ? (
-                <p className="scan-picker-empty">No matching tokens found.</p>
+                <p className="osmo-muted">No tokens found.</p>
               ) : (
-                filtered.map(item => {
-                  const active = token && tokenKey(token) === tokenKey(item);
-                  return (
-                    <button
-                      key={tokenKey(item)}
-                      type="button"
-                      className={`scan-picker-row ${active ? 'is-selected' : ''}`}
-                      onClick={() => {
-                        onSelect(item);
-                        setOpen(false);
-                      }}
-                    >
-                      <TokenBadge symbol={item.symbol} logoUri={item.logoUri} size={28} />
-                      <div className="scan-picker-meta">
-                        <strong>{item.symbol}</strong>
-                        <span>{item.name} · {item.chainName}</span>
-                      </div>
-                    </button>
-                  );
-                })
+                filtered.map(item => (
+                  <button
+                    key={tokenKey(item)}
+                    type="button"
+                    className={`osmo-modal-row ${token && tokenKey(token) === tokenKey(item) ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      onSelect(item);
+                      setOpen(false);
+                    }}
+                  >
+                    <TokenBadge symbol={item.symbol} logoUri={item.logoUri} size={28} />
+                    <div>
+                      <strong>{item.symbol}</strong>
+                      <span>{item.name} · {item.chainName}</span>
+                    </div>
+                  </button>
+                ))
               )}
             </div>
           </div>
@@ -299,7 +274,6 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     NETWORK_BY_CHAIN_ID.has(initialChainId) ? initialChainId : DEFAULT_CHAIN_ID
   );
   const network = NETWORK_BY_CHAIN_ID.get(selectedChainId) || NETWORK_BY_CHAIN_ID.get(DEFAULT_CHAIN_ID);
-  const isSupportedRoute = NETWORK_BY_CHAIN_ID.has(initialChainId);
   const walletAddress = acct?.provider === 'keplr' && acct.id === network.id ? acct.address : '';
 
   const [balances, setBalances] = useState(EMPTY_BALANCES);
@@ -311,8 +285,6 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
 
   const [activeTab, setActiveTab] = useState('trade');
   const [tradeMode, setTradeMode] = useState('swap');
-  const [orderType, setOrderType] = useState('market');
-  const [limitPrice, setLimitPrice] = useState('');
   const [transaction, setTransaction] = useState({ loading: false, error: '', hash: '', chainId: '' });
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -335,8 +307,9 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
   const [delegateAmount, setDelegateAmount] = useState('');
 
   useEffect(() => {
-    const nextChainId = NETWORK_BY_CHAIN_ID.has(initialChainId) ? initialChainId : DEFAULT_CHAIN_ID;
-    setSelectedChainId(nextChainId);
+    if (NETWORK_BY_CHAIN_ID.has(initialChainId)) {
+      setSelectedChainId(initialChainId);
+    }
   }, [initialChainId]);
 
   useEffect(() => {
@@ -373,7 +346,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
         if (!active) return;
         setValidators(nextValidators);
         setSelectedValoper(current =>
-          nextValidators.some(validator => validator.operator_address === current)
+          nextValidators.some(v => v.operator_address === current)
             ? current
             : nextValidators[0]?.operator_address || ''
         );
@@ -428,6 +401,8 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     setCatalogLoading(true);
     setCatalogError('');
     setSkipTokens([]);
+    setFromToken(null);
+    setToToken(null);
     setSwapQuote(null);
 
     async function loadCatalog() {
@@ -435,9 +410,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
         const testnetParam = network.chainId === 'provider' ? '&only_testnets=true' : '';
         const assetParam = network.chainId === 'provider' ? '?only_testnets=true' : '';
         const [chainsResponse, assetsResponse] = await Promise.all([
-          fetch(`${SKIP_API}/v2/info/chains?include_evm=false&include_svm=false${testnetParam}`, {
-            signal: controller.signal,
-          }),
+          fetch(`${SKIP_API}/v2/info/chains?include_evm=false&include_svm=false${testnetParam}`, { signal: controller.signal }),
           fetch(`${SKIP_API}/v2/fungible/assets${assetParam}`, { signal: controller.signal }),
         ]);
         const [chainsData, assetsData] = await Promise.all([
@@ -471,19 +444,13 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
         const sourceTokens = tokens.filter(token => token.chainId === network.chainId);
         const defaultFrom = sourceTokens.find(token => token.denom === network.denom) || sourceTokens[0];
         const defaultTo =
-          tokens.find(token => token.chainId === 'osmosis-1' && token.symbol === 'OSMO')
+          tokens.find(token => token.chainId === 'osmosis-1' && token.symbol === 'OSMO' && token.chainId !== defaultFrom?.chainId)
+          || tokens.find(token => token.chainId === 'cosmoshub-4' && token.symbol === 'ATOM' && token.chainId !== defaultFrom?.chainId)
           || tokens.find(token => token.chainId !== defaultFrom?.chainId || token.denom !== defaultFrom?.denom);
 
         setSkipTokens(tokens);
-        setFromToken(current =>
-          sourceTokens.find(token => current && tokenKey(token) === tokenKey(current)) || defaultFrom || null
-        );
-        setToToken(current =>
-          tokens.find(token => current && tokenKey(token) === tokenKey(current)) || defaultTo || null
-        );
-        if (!defaultFrom) {
-          setCatalogError(`Skip Go has no source assets listed for ${network.name}.`);
-        }
+        setFromToken(defaultFrom || null);
+        setToToken(defaultTo || null);
       } catch (error) {
         if (active && error.name !== 'AbortError') {
           setCatalogError(error instanceof Error ? error.message : String(error));
@@ -579,29 +546,26 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     navigate(`/${target.id}/defi`);
   };
 
+  const handleFlipTokens = () => {
+    if (!fromToken || !toToken) return;
+    const targetNetwork = NETWORK_BY_CHAIN_ID.get(toToken.chainId);
+    if (targetNetwork && targetNetwork.chainId !== network.chainId) {
+      setSelectedChainId(targetNetwork.chainId);
+      navigate(`/${targetNetwork.id}/defi`);
+    }
+    const prevFrom = fromToken;
+    setFromToken(toToken);
+    setToToken(prevFrom);
+    setSwapAmount('');
+    setSwapQuote(null);
+  };
+
   const handleUseMaxSource = () => {
     if (!fromToken) return;
     const raw = BigInt(sourceBalance || '0');
     const feeReserve = fromToken.denom === network.denom ? 15000n : 0n;
     const usable = raw > feeReserve ? raw - feeReserve : 0n;
     setSwapAmount(formatUnits(usable.toString(), fromToken.decimals, fromToken.decimals).replace(/,/g, ''));
-  };
-
-  const handleFlipTokens = () => {
-    if (!fromToken || !toToken) return;
-    const targetNetwork = NETWORK_BY_CHAIN_ID.get(toToken.chainId);
-    if (!targetNetwork) return;
-
-    if (targetNetwork.chainId !== network.chainId) {
-      setSelectedChainId(targetNetwork.chainId);
-      navigate(`/${targetNetwork.id}/defi`);
-    }
-
-    const previousFrom = fromToken;
-    setFromToken(toToken);
-    setToToken(previousFrom);
-    setSwapAmount('');
-    setSwapQuote(null);
   };
 
   const executeSwap = async event => {
@@ -611,7 +575,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     let client;
 
     try {
-      if (!window.keplr) throw new Error('Keplr is not available. Connect Keplr from the top bar.');
+      if (!window.keplr) throw new Error('Connect Keplr from the top navigation bar first.');
       if (!Number.isFinite(numericSlippage) || numericSlippage <= 0 || numericSlippage > 50) {
         throw new Error('Slippage must be greater than 0% and no more than 50%.');
       }
@@ -633,21 +597,10 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
       await window.keplr.enable(allChainIds);
 
       const sourceSigner = window.keplr.getOfflineSigner(fromToken.chainId);
-      const destinationSigner = fromToken.chainId === toToken.chainId
-        ? sourceSigner
-        : window.keplr.getOfflineSigner(toToken.chainId);
       const [sourceAccount] = await sourceSigner.getAccounts();
-      const [destinationAccount] = fromToken.chainId === toToken.chainId
-        ? [sourceAccount]
-        : await destinationSigner.getAccounts();
-      if (!sourceAccount?.address || !destinationAccount?.address) {
-        throw new Error('Keplr did not return an account for the selected route.');
-      }
+      if (!sourceAccount?.address) throw new Error('Keplr did not return an account.');
 
-      const accountByChain = new Map([
-        [fromToken.chainId, sourceAccount.address],
-        [toToken.chainId, destinationAccount.address],
-      ]);
+      const accountByChain = new Map([[fromToken.chainId, sourceAccount.address]]);
       for (const chainId of allChainIds) {
         if (accountByChain.has(chainId)) continue;
         const signer = window.keplr.getOfflineSigner(chainId);
@@ -679,12 +632,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
 
       const messages = normalizeSkipMessages(cosmosTx.msgs);
       client = await connectSigningClient(sourceNetwork, sourceSigner);
-      const result = await client.signAndBroadcast(
-        sourceAccount.address,
-        messages,
-        'auto',
-        'Scan Explorer DeFi swap',
-      );
+      const result = await client.signAndBroadcast(sourceAccount.address, messages, 'auto', 'Scan Explorer DeFi swap');
       if (result.code !== 0) throw new Error(result.rawLog || 'Swap transaction failed.');
 
       setHistory(prev => [
@@ -697,7 +645,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
       ]);
       setTransaction({ loading: false, error: '', hash: result.transactionHash, chainId: fromToken.chainId });
       setSwapAmount('');
-      setRefreshVersion(version => version + 1);
+      setRefreshVersion(v => v + 1);
     } catch (error) {
       setTransaction({
         loading: false,
@@ -717,7 +665,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     let client;
 
     try {
-      if (!window.keplr) throw new Error('Keplr is not available. Connect Keplr from the top bar.');
+      if (!window.keplr) throw new Error('Connect Keplr from the top navigation bar first.');
       if (!recipient.trim().startsWith(`${network.chain.prefix}1`)) {
         throw new Error(`Enter a valid ${network.name} address starting with ${network.chain.prefix}1.`);
       }
@@ -730,33 +678,18 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
       await window.keplr.enable(network.chainId);
       const signer = window.keplr.getOfflineSigner(network.chainId);
       client = await connectSigningClient(network, signer);
-      const result = await client.sendTokens(
-        walletAddress,
-        recipient.trim(),
-        [{ denom: sendDenom, amount: rawAmount }],
-        'auto',
-        memo,
-      );
+      const result = await client.sendTokens(walletAddress, recipient.trim(), [{ denom: sendDenom, amount: rawAmount }], 'auto', memo);
       if (result.code !== 0) throw new Error(result.rawLog || 'Send transaction failed.');
 
       setHistory(prev => [
-        {
-          hash: result.transactionHash,
-          label: `SEND ${sendAmount} ${sendSymbol} → ${recipient.slice(0, 10)}…`,
-          time: new Date().toLocaleTimeString(),
-        },
+        { hash: result.transactionHash, label: `SEND ${sendAmount} ${sendSymbol}`, time: new Date().toLocaleTimeString() },
         ...prev,
       ]);
       setTransaction({ loading: false, error: '', hash: result.transactionHash, chainId: network.chainId });
       setSendAmount('');
-      setRefreshVersion(version => version + 1);
+      setRefreshVersion(v => v + 1);
     } catch (error) {
-      setTransaction({
-        loading: false,
-        error: error instanceof Error ? error.message : String(error),
-        hash: '',
-        chainId: '',
-      });
+      setTransaction({ loading: false, error: error instanceof Error ? error.message : String(error), hash: '', chainId: '' });
     } finally {
       if (client) await client.disconnect();
     }
@@ -769,7 +702,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     let client;
 
     try {
-      if (!window.keplr) throw new Error('Keplr is not available. Connect Keplr from the top bar.');
+      if (!window.keplr) throw new Error('Connect Keplr from the top navigation bar first.');
       const validator = validators.find(item => item.operator_address === selectedValoper);
       if (!validator) throw new Error('Select an active validator.');
       const rawAmount = toBaseUnits(delegateAmount, network.decimals);
@@ -781,33 +714,18 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
       await window.keplr.enable(network.chainId);
       const signer = window.keplr.getOfflineSigner(network.chainId);
       client = await connectSigningClient(network, signer);
-      const result = await client.delegateTokens(
-        walletAddress,
-        validator.operator_address,
-        { denom: network.denom, amount: rawAmount },
-        'auto',
-        'Delegate via Scan Explorer',
-      );
+      const result = await client.delegateTokens(walletAddress, validator.operator_address, { denom: network.denom, amount: rawAmount }, 'auto', 'Delegate via Scan Explorer');
       if (result.code !== 0) throw new Error(result.rawLog || 'Delegation transaction failed.');
 
       setHistory(prev => [
-        {
-          hash: result.transactionHash,
-          label: `STAKE ${delegateAmount} ${network.symbol} → ${validator.description?.moniker || 'Validator'}`,
-          time: new Date().toLocaleTimeString(),
-        },
+        { hash: result.transactionHash, label: `STAKE ${delegateAmount} ${network.symbol}`, time: new Date().toLocaleTimeString() },
         ...prev,
       ]);
       setTransaction({ loading: false, error: '', hash: result.transactionHash, chainId: network.chainId });
       setDelegateAmount('');
-      setRefreshVersion(version => version + 1);
+      setRefreshVersion(v => v + 1);
     } catch (error) {
-      setTransaction({
-        loading: false,
-        error: error instanceof Error ? error.message : String(error),
-        hash: '',
-        chainId: '',
-      });
+      setTransaction({ loading: false, error: error instanceof Error ? error.message : String(error), hash: '', chainId: '' });
     } finally {
       if (client) await client.disconnect();
     }
@@ -819,7 +737,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
     let client;
 
     try {
-      if (!window.keplr) throw new Error('Keplr is not available. Connect Keplr from the top bar.');
+      if (!window.keplr) throw new Error('Connect Keplr from the top navigation bar first.');
       await window.keplr.enable(network.chainId);
       const signer = window.keplr.getOfflineSigner(network.chainId);
       client = await connectSigningClient(network, signer);
@@ -831,320 +749,291 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
       if (result.code !== 0) throw new Error(result.rawLog || 'Reward claim failed.');
 
       setHistory(prev => [
-        {
-          hash: result.transactionHash,
-          label: `CLAIM ${formatUnits(balances.rewards, network.decimals)} ${network.symbol}`,
-          time: new Date().toLocaleTimeString(),
-        },
+        { hash: result.transactionHash, label: `CLAIM ${formatUnits(balances.rewards, network.decimals)} ${network.symbol}`, time: new Date().toLocaleTimeString() },
         ...prev,
       ]);
       setTransaction({ loading: false, error: '', hash: result.transactionHash, chainId: network.chainId });
-      setRefreshVersion(version => version + 1);
+      setRefreshVersion(v => v + 1);
     } catch (error) {
-      setTransaction({
-        loading: false,
-        error: error instanceof Error ? error.message : String(error),
-        hash: '',
-        chainId: '',
-      });
+      setTransaction({ loading: false, error: error instanceof Error ? error.message : String(error), hash: '', chainId: '' });
     } finally {
       if (client) await client.disconnect();
     }
   };
 
   const sendCoins = balances.coins.filter(coin => BigInt(coin.amount || '0') > 0n);
-  const displayedSendCoins = sendCoins.length
-    ? sendCoins
-    : [{ denom: network.denom, amount: '0' }];
+  const displayedSendCoins = sendCoins.length ? sendCoins : [{ denom: network.denom, amount: '0' }];
 
-  const sidebarNav = [
-    { id: 'trade', label: 'Trade', icon: ArrowLeftRight },
+  const primaryNav = [
+    { id: 'trade', label: 'Trade', icon: TrendingUp },
+    { id: 'portfolio', label: 'Portfolio', icon: PieChart },
     { id: 'send', label: 'Send', icon: Send },
     { id: 'stake', label: 'Stake', icon: ShieldCheck },
-    { id: 'portfolio', label: 'Portfolio', icon: PieChart },
+  ];
+
+  const explorerLinks = [
+    { to: `/${network.id}/blocks`, label: 'Blocks', icon: Box },
+    { to: `/${network.id}/validators`, label: 'Validators', icon: Users },
+    { to: `/${network.id}/ibc`, label: 'IBC Channels', icon: Network },
+    { to: `/${network.id}/assets`, label: 'Assets', icon: Coins },
+    { to: `/${network.id}/info`, label: 'Chain Info', icon: Info },
   ];
 
   return (
-    <div className="scan-defi-page">
-      {/* Sidebar with the selected chain logo */}
-      <aside className="scan-defi-sidebar">
-        <div className="scan-defi-chain-identity">
-          <TokenBadge symbol={network.symbol} logoUri={network.logo} size={32} />
+    <div className="osmo-clean-layout">
+      {/* SIDEBAR LATERALE SINISTRA PULITA (STILE OSMOSIS) */}
+      <aside className="osmo-clean-sidebar">
+        <div className="osmo-clean-brand">
+          <TokenBadge symbol={network.symbol} logoUri={network.logo} size={34} />
           <div>
             <strong>{network.name}</strong>
-            <span>{network.symbol} · Banking</span>
+            <span>{network.symbol}</span>
           </div>
         </div>
 
-        <nav className="scan-defi-nav" aria-label="Banking tools">
-          {sidebarNav.map(item => {
+        <nav className="osmo-clean-nav" aria-label="DeFi navigation">
+          {primaryNav.map(item => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
-                className={`scan-defi-nav-item ${activeTab === item.id ? 'is-active' : ''}`}
+                className={`osmo-clean-nav-link ${activeTab === item.id ? 'is-active' : ''}`}
                 onClick={() => {
                   setActiveTab(item.id);
                   setTransaction({ loading: false, error: '', hash: '', chainId: '' });
                 }}
               >
-                <Icon size={17} />
+                <Icon size={18} />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
+
+        <div className="osmo-clean-divider" />
+
+        <nav className="osmo-clean-nav secondary" aria-label="Explorer quick links">
+          {explorerLinks.map(item => {
+            const Icon = item.icon;
+            return (
+              <Link key={item.to} to={item.to} className="osmo-clean-nav-link">
+                <Icon size={17} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </aside>
 
-      {/* Main content area */}
-      <main className="scan-defi-main">
-        {/* Header with network selector and yellow Testnet badge */}
-        <header className="scan-defi-header">
-          <div>
-            <h1>{network.name} Banking &amp; Swap</h1>
-            <p>Swap, send, and stake using the wallet connected in the top bar.</p>
-          </div>
+      {/* AREA CENTRALE PULITA SENZA QUADRATINE */}
+      <div className="osmo-clean-canvas">
+        <div className="osmo-clean-topbar">
+          <NetworkDropdown networks={NETWORKS} selected={network} onSelect={updateNetwork} />
+        </div>
 
-          <NetworkDropdown
-            networks={NETWORKS}
-            selected={network}
-            onSelect={updateNetwork}
-          />
-        </header>
+        <div className="osmo-clean-stage">
+          {!walletAddress && (
+            <div className="osmo-clean-banner warn">
+              <AlertCircle size={15} /> Connect Keplr from the top navbar to sign transactions on {network.name}.
+            </div>
+          )}
+          {walletMessage && !walletAddress && (
+            <div className="osmo-clean-banner error"><AlertCircle size={15} /> {walletMessage}</div>
+          )}
+          {dataError && (
+            <div className="osmo-clean-banner error"><AlertCircle size={15} /> {dataError}</div>
+          )}
 
-        {!isSupportedRoute && (
-          <div className="scan-defi-alert error" role="alert">
-            <AlertCircle size={16} /> The DeFi Hub is not available for this chain. Choose another network above.
-          </div>
-        )}
-        {!walletAddress && (
-          <div className="scan-defi-alert warn" role="status">
-            <AlertCircle size={16} /> Wallet not connected on {network.name}. Connect Keplr from the top navigation bar.
-          </div>
-        )}
-        {walletMessage && !walletAddress && (
-          <div className="scan-defi-alert error" role="alert"><AlertCircle size={16} /> {walletMessage}</div>
-        )}
-        {dataError && (
-          <div className="scan-defi-alert error" role="alert"><AlertCircle size={16} /> {dataError}</div>
-        )}
-
-        {/* === 1. TRADE === */}
-        {activeTab === 'trade' && (
-          <div className="scan-defi-workspace">
-            <form className="scan-defi-surface" onSubmit={executeSwap}>
-              <div className="scan-defi-toolbar">
-                <div className="scan-seg-group">
-                  {['swap', 'buy', 'sell'].map(mode => (
-                    <button
-                      key={mode}
-                      type="button"
-                      className={tradeMode === mode ? 'is-active' : ''}
-                      onClick={() => setTradeMode(mode)}
-                    >
-                      {mode.charAt(0).toUpperCase() + mode.slice(1)}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="scan-seg-group subtle">
-                  {['market', 'limit'].map(mode => (
-                    <button
-                      key={mode}
-                      type="button"
-                      className={orderType === mode ? 'is-active' : ''}
-                      onClick={() => setOrderType(mode)}
-                    >
-                      {mode.charAt(0).toUpperCase() + mode.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {catalogError && <div className="scan-defi-alert error"><AlertCircle size={15} /> {catalogError}</div>}
-
-              {/* BOX FROM */}
-              <div className="scan-asset-panel">
-                <div className="scan-asset-top">
-                  <span>You pay</span>
-                  <div className="scan-balance-actions">
-                    <span>Available: {fromToken ? formatUnits(sourceBalance, fromToken.decimals) : '0'} {fromToken?.symbol || ''}</span>
-                    <button type="button" className="scan-max-pill" onClick={handleUseMaxSource}>
-                      Max
-                    </button>
+          {/* === 1. TRADE CARD === */}
+          {activeTab === 'trade' && (
+            <div className="osmo-clean-stack">
+              <form className="osmo-clean-card" onSubmit={executeSwap}>
+                <div className="osmo-clean-card-top">
+                  <div className="osmo-clean-pills">
+                    {['buy', 'sell', 'swap'].map(mode => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={tradeMode === mode ? 'is-active' : ''}
+                        onClick={() => setTradeMode(mode)}
+                      >
+                        {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                <div className="scan-asset-row">
+                {catalogError && <div className="osmo-clean-banner error"><AlertCircle size={15} /> {catalogError}</div>}
+
+                {/* FROM */}
+                <div className="osmo-clean-box">
+                  <div className="osmo-clean-box-row">
+                    <span>From</span>
+                    <button type="button" className="osmo-clean-max" onClick={handleUseMaxSource}>
+                      Available: {fromToken ? formatUnits(sourceBalance, fromToken.decimals) : '0'} · Max
+                    </button>
+                  </div>
+
+                  <div className="osmo-clean-box-main">
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      value={swapAmount}
+                      onChange={e => setSwapAmount(e.target.value)}
+                      disabled={!fromToken}
+                      required
+                    />
+                    <TokenPickerButton
+                      token={fromToken}
+                      tokens={sourceTokensList}
+                      onSelect={setFromToken}
+                      label="From token"
+                    />
+                  </div>
+                </div>
+
+                {/* FRECCIA CENTRALE */}
+                <div className="osmo-clean-flip-wrap">
+                  <button
+                    type="button"
+                    className="osmo-clean-flip-btn"
+                    onClick={handleFlipTokens}
+                    disabled={!fromToken || !toToken}
+                    aria-label="Swap tokens direction"
+                  >
+                    <ArrowUpDown size={16} />
+                  </button>
+                </div>
+
+                {/* TO */}
+                <div className="osmo-clean-box">
+                  <div className="osmo-clean-box-row">
+                    <span>To</span>
+                    <span>{catalogLoading ? 'Loading…' : `${skipTokens.length.toLocaleString('en-US')} assets`}</span>
+                  </div>
+
+                  <div className="osmo-clean-box-main">
+                    <input type="text" readOnly value={estimatedOutput} aria-label="Estimated output" />
+                    <TokenPickerButton
+                      token={toToken}
+                      tokens={skipTokens}
+                      onSelect={setToToken}
+                      label="To token"
+                    />
+                  </div>
+                </div>
+
+                <div className="osmo-clean-slippage">
+                  <label htmlFor="osmo-slip">Slippage tolerance (%)</label>
                   <input
+                    id="osmo-slip"
                     type="number"
-                    min="0"
-                    step="any"
-                    placeholder="0.0"
-                    value={swapAmount}
-                    onChange={event => setSwapAmount(event.target.value)}
-                    disabled={!fromToken}
-                    required
-                  />
-                  <TokenPickerButton
-                    token={fromToken}
-                    tokens={sourceTokensList}
-                    onSelect={setFromToken}
-                    label="Select source token"
+                    min="0.1"
+                    max="50"
+                    step="0.1"
+                    value={slippage}
+                    onChange={e => setSlippage(e.target.value)}
                   />
                 </div>
-              </div>
 
-              <div className="scan-swap-separator">
+                {quoteLoading && <p className="osmo-muted">Fetching route from Skip Go…</p>}
+                {quoteError && <div className="osmo-clean-banner error"><AlertCircle size={15} /> {quoteError}</div>}
+
                 <button
-                  type="button"
-                  className="scan-swap-icon"
-                  onClick={handleFlipTokens}
-                  disabled={!fromToken || !toToken || !NETWORK_BY_CHAIN_ID.has(toToken.chainId)}
-                  title={
-                    toToken && !NETWORK_BY_CHAIN_ID.has(toToken.chainId)
-                      ? `Switch to ${toToken.chainName} to swap from it`
-                      : 'Reverse token order'
-                  }
-                  aria-label="Reverse token order"
+                  type="submit"
+                  className="osmo-clean-submit"
+                  disabled={transaction.loading || !walletAddress || !swapQuote || catalogLoading}
                 >
-                  <ArrowLeftRight size={15} />
+                  {transaction.loading
+                    ? 'Confirming in Keplr…'
+                    : !walletAddress
+                    ? 'Connect wallet in top bar'
+                    : `${tradeMode.charAt(0).toUpperCase() + tradeMode.slice(1)} ${fromToken?.symbol || ''}`}
                 </button>
+              </form>
+
+              <div className="osmo-clean-history">
+                <button type="button" onClick={() => setShowHistory(v => !v)}>
+                  <span><Clock size={14} /> Session history ({history.length})</span>
+                  <span>{showHistory ? '▾' : '›'}</span>
+                </button>
+                {showHistory && (
+                  <div className="osmo-clean-history-list">
+                    {history.length === 0 ? (
+                      <p className="osmo-muted">No swaps or transfers in this session.</p>
+                    ) : (
+                      history.map(item => (
+                        <div key={item.hash} className="osmo-clean-history-row">
+                          <span>{item.label}</span>
+                          <small>{item.time}</small>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
-
-              {/* BOX TO */}
-              <div className="scan-asset-panel">
-                <div className="scan-asset-top">
-                  <span>You receive (estimated)</span>
-                  <span>{catalogLoading ? 'Loading catalog…' : `${skipTokens.length.toLocaleString('en-US')} tokens`}</span>
-                </div>
-
-                <div className="scan-asset-row">
-                  <input type="text" readOnly value={estimatedOutput} aria-label="Estimated output" />
-                  <TokenPickerButton
-                    token={toToken}
-                    tokens={skipTokens}
-                    onSelect={setToToken}
-                    label="Select destination token"
-                  />
-                </div>
-              </div>
-
-              {orderType === 'limit' && (
-                <div className="scan-inline-setting">
-                  <span>Target price</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    placeholder="0.00"
-                    value={limitPrice}
-                    onChange={event => setLimitPrice(event.target.value)}
-                  />
-                </div>
-              )}
-
-              <div className="scan-inline-setting">
-                <label htmlFor="scan-slippage">Slippage tolerance (%)</label>
-                <input
-                  id="scan-slippage"
-                  type="number"
-                  min="0.1"
-                  max="50"
-                  step="0.1"
-                  value={slippage}
-                  onChange={event => setSlippage(event.target.value)}
-                />
-              </div>
-
-              {quoteLoading && <p className="scan-muted-line">Finding best route via Skip Go…</p>}
-              {quoteError && <div className="scan-defi-alert error"><AlertCircle size={15} /> {quoteError}</div>}
-
-              <button
-                type="submit"
-                className="scan-primary-btn"
-                disabled={transaction.loading || !walletAddress || !swapQuote || catalogLoading}
-              >
-                {transaction.loading
-                  ? 'Confirming in wallet…'
-                  : !walletAddress
-                  ? 'Connect wallet in top bar'
-                  : `${tradeMode.charAt(0).toUpperCase() + tradeMode.slice(1)} ${fromToken?.symbol || ''}`}
-              </button>
-            </form>
-
-            {/* Cronologia sessione */}
-            <div className="scan-history-panel">
-              <button
-                type="button"
-                className="scan-history-header"
-                onClick={() => setShowHistory(open => !open)}
-              >
-                <span><Clock size={14} /> Session history ({history.length})</span>
-                <span>{showHistory ? '▾' : '›'}</span>
-              </button>
-              {showHistory && (
-                <div className="scan-history-body">
-                  {history.length === 0 ? (
-                    <p className="scan-muted-line">No transactions submitted yet in this session.</p>
-                  ) : (
-                    history.map(item => (
-                      <div key={item.hash} className="scan-history-item">
-                        <span>{item.label}</span>
-                        <small>{item.time}</small>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* === 2. SEND === */}
-        {activeTab === 'send' && (
-          <div className="scan-defi-workspace">
-            <form className="scan-defi-surface" onSubmit={executeSend}>
-              <div className="scan-defi-toolbar">
+          {/* === 2. PORTFOLIO === */}
+          {activeTab === 'portfolio' && (
+            <div className="osmo-clean-card wide">
+              <div className="osmo-clean-card-top">
+                <h2>{network.name} Portfolio</h2>
+                {dataLoading && <span className="osmo-muted">Updating…</span>}
+              </div>
+              <div className="osmo-clean-stats">
+                <div className="osmo-clean-stat">
+                  <span>Available</span>
+                  <strong>{formatUnits(balances.available, network.decimals)} {network.symbol}</strong>
+                </div>
+                <div className="osmo-clean-stat">
+                  <span>Staked</span>
+                  <strong>{formatUnits(balances.staked, network.decimals)} {network.symbol}</strong>
+                </div>
+                <div className="osmo-clean-stat">
+                  <span>Rewards</span>
+                  <strong className="is-green">{formatUnits(balances.rewards, network.decimals)} {network.symbol}</strong>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* === 3. SEND === */}
+          {activeTab === 'send' && (
+            <form className="osmo-clean-card" onSubmit={executeSend}>
+              <div className="osmo-clean-card-top">
                 <h2>Send {sendSymbol}</h2>
-                <span className="scan-chip">Available: {formatUnits(balances.byDenom[sendDenom] || '0', sendDecimals)}</span>
+                <span className="osmo-muted">Available: {formatUnits(balances.byDenom[sendDenom] || '0', sendDecimals)}</span>
               </div>
 
-              <label className="scan-field">
+              <label className="osmo-clean-field">
                 <span>Recipient address</span>
                 <input
                   type="text"
                   value={recipient}
-                  onChange={event => setRecipient(event.target.value)}
+                  onChange={e => setRecipient(e.target.value)}
                   placeholder={`${network.chain.prefix}1…`}
-                  autoComplete="off"
-                  spellCheck="false"
                   required
                 />
               </label>
 
-              <div className="scan-two-cols">
-                <label className="scan-field">
+              <div className="osmo-clean-two">
+                <label className="osmo-clean-field">
                   <span>Amount</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={sendAmount}
-                    onChange={event => setSendAmount(event.target.value)}
-                    placeholder="0.1"
-                    required
-                  />
+                  <input type="number" min="0" step="any" value={sendAmount} onChange={e => setSendAmount(e.target.value)} placeholder="0.1" required />
                 </label>
-                <label className="scan-field">
-                  <span>Asset</span>
-                  <select value={sendDenom} onChange={event => setSendDenom(event.target.value)}>
+                <label className="osmo-clean-field">
+                  <span>Token</span>
+                  <select value={sendDenom} onChange={e => setSendDenom(e.target.value)}>
                     {displayedSendCoins.map(coin => {
-                      const token = skipTokens.find(item => item.chainId === network.chainId && item.denom === coin.denom);
+                      const t = skipTokens.find(item => item.chainId === network.chainId && item.denom === coin.denom);
                       return (
                         <option key={coin.denom} value={coin.denom}>
-                          {token?.symbol || coin.denom} · {formatUnits(coin.amount, token?.decimals ?? network.decimals)}
+                          {t?.symbol || coin.denom} · {formatUnits(coin.amount, t?.decimals ?? network.decimals)}
                         </option>
                       );
                     })}
@@ -1152,116 +1041,80 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
                 </label>
               </div>
 
-              <label className="scan-field">
+              <label className="osmo-clean-field">
                 <span>Memo (optional)</span>
-                <input type="text" value={memo} onChange={event => setMemo(event.target.value)} placeholder="Transfer note" />
+                <input type="text" value={memo} onChange={e => setMemo(e.target.value)} placeholder="Note" />
               </label>
 
-              <button type="submit" className="scan-primary-btn" disabled={transaction.loading || !walletAddress}>
+              <button type="submit" className="osmo-clean-submit" disabled={transaction.loading || !walletAddress}>
                 {transaction.loading ? 'Sending…' : `Send ${sendSymbol}`}
               </button>
             </form>
-          </div>
-        )}
+          )}
 
-        {/* === 3. STAKE & REWARDS === */}
-        {activeTab === 'stake' && (
-          <div className="scan-defi-workspace">
-            <div className="scan-reward-strip">
-              <div>
-                <span>Unclaimed Staking Rewards</span>
-                <strong>{formatUnits(balances.rewards, network.decimals)} {network.symbol}</strong>
-              </div>
-              <button
-                type="button"
-                className="scan-claim-btn"
-                disabled={transaction.loading || !walletAddress || BigInt(balances.rewards) <= 0n}
-                onClick={executeClaimRewards}
-              >
-                <Award size={15} /> Claim Rewards
-              </button>
-            </div>
-
-            <form className="scan-defi-surface" onSubmit={executeDelegate}>
-              <div className="scan-defi-toolbar">
-                <h2>Delegate {network.symbol}</h2>
-                <span className="scan-chip">Available: {formatUnits(balances.available, network.decimals)}</span>
-              </div>
-
-              <label className="scan-field">
-                <span>Active validator</span>
-                <select
-                  value={selectedValoper}
-                  onChange={event => setSelectedValoper(event.target.value)}
-                  required
-                  disabled={!validators.length}
+          {/* === 4. STAKE === */}
+          {activeTab === 'stake' && (
+            <div className="osmo-clean-stack">
+              <div className="osmo-clean-reward">
+                <div>
+                  <span>Pending Staking Rewards</span>
+                  <strong>{formatUnits(balances.rewards, network.decimals)} {network.symbol}</strong>
+                </div>
+                <button
+                  type="button"
+                  className="osmo-clean-claim"
+                  disabled={transaction.loading || !walletAddress || BigInt(balances.rewards) <= 0n}
+                  onClick={executeClaimRewards}
                 >
-                  {validators.map(validator => (
-                    <option key={validator.operator_address} value={validator.operator_address}>
-                      {validator.description?.moniker || validator.operator_address}
-                      {' · '}{(Number(validator.commission?.commission_rates?.rate || 0) * 100).toFixed(1)}%
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="scan-field">
-                <span>Amount ({network.symbol})</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={delegateAmount}
-                  onChange={event => setDelegateAmount(event.target.value)}
-                  placeholder="0.2"
-                  required
-                />
-              </label>
-
-              <button type="submit" className="scan-primary-btn" disabled={transaction.loading || !walletAddress || !validators.length}>
-                {transaction.loading ? 'Delegating…' : `Delegate ${network.symbol}`}
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* === 4. PORTFOLIO === */}
-        {activeTab === 'portfolio' && (
-          <div className="scan-defi-workspace wide">
-            <div className="scan-portfolio-cards">
-              <div className="scan-stat-box">
-                <span>Available Balance</span>
-                <strong>{formatUnits(balances.available, network.decimals)} {network.symbol}</strong>
-                {dataLoading && <small>Refreshing…</small>}
+                  <Award size={15} /> Claim Rewards
+                </button>
               </div>
-              <div className="scan-stat-box">
-                <span>Staked Principal</span>
-                <strong>{formatUnits(balances.staked, network.decimals)} {network.symbol}</strong>
-              </div>
-              <div className="scan-stat-box">
-                <span>Pending Rewards</span>
-                <strong className="accent">{formatUnits(balances.rewards, network.decimals)} {network.symbol}</strong>
-              </div>
+
+              <form className="osmo-clean-card" onSubmit={executeDelegate}>
+                <div className="osmo-clean-card-top">
+                  <h2>Delegate {network.symbol}</h2>
+                  <span className="osmo-muted">Available: {formatUnits(balances.available, network.decimals)}</span>
+                </div>
+
+                <label className="osmo-clean-field">
+                  <span>Validator</span>
+                  <select value={selectedValoper} onChange={e => setSelectedValoper(e.target.value)} disabled={!validators.length}>
+                    {validators.map(v => (
+                      <option key={v.operator_address} value={v.operator_address}>
+                        {v.description?.moniker || v.operator_address} · {(Number(v.commission?.commission_rates?.rate || 0) * 100).toFixed(1)}%
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="osmo-clean-field">
+                  <span>Amount ({network.symbol})</span>
+                  <input type="number" min="0" step="any" value={delegateAmount} onChange={e => setDelegateAmount(e.target.value)} placeholder="0.2" required />
+                </label>
+
+                <button type="submit" className="osmo-clean-submit" disabled={transaction.loading || !walletAddress || !validators.length}>
+                  {transaction.loading ? 'Delegating…' : `Delegate ${network.symbol}`}
+                </button>
+              </form>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Transaction result */}
-        {transaction.error && (
-          <div className="scan-defi-alert error" role="alert"><AlertCircle size={16} /> {transaction.error}</div>
-        )}
-        {transaction.hash && (
-          <div className="scan-defi-alert success" role="status">
-            <CheckCircle2 size={16} />
-            <span>Confirmed: <code>{transaction.hash.slice(0, 14)}…{transaction.hash.slice(-10)}</code></span>
-            {transactionNetwork && (
-              <Link to={`/${transactionNetwork.id}/tx/${transaction.hash}`} aria-label="View transaction">
-                <ExternalLink size={15} />
-              </Link>
-            )}
-          </div>
-        )}
-      </main>
+          {transaction.error && (
+            <div className="osmo-clean-banner error"><AlertCircle size={15} /> {transaction.error}</div>
+          )}
+          {transaction.hash && (
+            <div className="osmo-clean-banner success">
+              <CheckCircle2 size={15} />
+              <span>Confirmed: <code>{transaction.hash.slice(0, 14)}…{transaction.hash.slice(-10)}</code></span>
+              {transactionNetwork && (
+                <Link to={`/${transactionNetwork.id}/tx/${transaction.hash}`}>
+                  <ExternalLink size={15} />
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

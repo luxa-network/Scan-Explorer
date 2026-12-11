@@ -56,17 +56,17 @@ function LuxaVideoAdBanner() {
 }
 
 const HERO_HOME_WORDS = [
-  'Cosmos networks',
-  'sovereign L1 chains',
-  'IBC relayers & channels',
-  'validators & governance',
+  { text: 'Cosmos networks', color: '#38bdf8' },
+  { text: 'sovereign L1 chains', color: '#4ade80' },
+  { text: 'IBC relayers & channels', color: '#c084fc' },
+  { text: 'validators & governance', color: '#facc15' },
 ];
 
 const HERO_CHAIN_WORDS = [
-  'any block & tx hash',
-  'validators & uptime',
-  'IBC packets & channels',
-  'on-chain proposals',
+  { text: 'any block & tx hash', color: '#38bdf8' },
+  { text: 'validators & uptime', color: '#4ade80' },
+  { text: 'IBC packets & channels', color: '#c084fc' },
+  { text: 'on-chain proposals', color: '#facc15' },
 ];
 
 function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }) {
@@ -82,7 +82,7 @@ function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }
   }, [isRoot, chain.id]);
 
   useEffect(() => {
-    const currentWord = words[wordIdx % words.length];
+    const currentWord = words[wordIdx % words.length].text;
     let delay = deleting ? 32 : 55;
 
     if (!deleting && subIdx === currentWord.length) {
@@ -107,17 +107,24 @@ function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }
     return () => clearTimeout(timer);
   }, [subIdx, deleting, wordIdx, words]);
 
-  const currentText = words[wordIdx % words.length].slice(0, subIdx);
+  const activeItem = words[wordIdx % words.length];
+  const currentText = activeItem.text.slice(0, subIdx);
 
   return (
     <section className="hero hero-pro">
       {isRoot ? (
         <>
           <h1>
-            Explore
+            <span className="hero-explore-yellow">Explore</span>
             <span className="hero-type-line">
-              <span className="hero-grad">{currentText}</span>
-              <span className="hero-caret" aria-hidden="true" />
+              <span className="hero-typed-color" style={{ color: activeItem.color }}>
+                {currentText}
+              </span>
+              <span
+                className="hero-caret"
+                style={{ backgroundColor: activeItem.color }}
+                aria-hidden="true"
+              />
             </span>
           </h1>
 
@@ -145,13 +152,20 @@ function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }
               />
             </span>
             <h1>
-              Search <span className="hero-chain-name">{chain.name}</span>
+              <span className="hero-explore-yellow">Search</span>{' '}
+              <span className="hero-chain-name">{chain.name}</span>
             </h1>
           </div>
 
           <div className="hero-type-line hero-type-sub">
-            <span className="hero-grad">{currentText}</span>
-            <span className="hero-caret" aria-hidden="true" />
+            <span className="hero-typed-color" style={{ color: activeItem.color }}>
+              {currentText}
+            </span>
+            <span
+              className="hero-caret"
+              style={{ backgroundColor: activeItem.color }}
+              aria-hidden="true"
+            />
           </div>
 
           <p className="hero-kicker">
