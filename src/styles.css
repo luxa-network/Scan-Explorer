@@ -1334,3 +1334,64 @@ nav {
 [data-theme="light"] .hk-amber  { color: #b45309; }
 [data-theme="light"] .hk-cyan   { color: #0369a1; }
 [data-theme="light"] .hk-green  { color: #047857; }
+
+/* ===== Hero Chain Emblem + Title ===== */
+.hero-chain-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.hero-chain-emblem {
+  width: 64px;
+  height: 64px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  padding: 4px;
+  background: radial-gradient(circle at 30% 25%, rgba(0, 255, 204, 0.22), rgba(56, 189, 248, 0.1) 65%, rgba(8, 20, 38, 0.85));
+  border: 2px solid color-mix(in srgb, var(--ac) 55%, var(--line));
+  box-shadow:
+    0 0 28px -4px rgba(0, 255, 204, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.hero-chain-emblem img {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero-chain-emblem img.hero-chain-logo-luxa {
+  transform: scale(1.18);
+}
+
+.hero-type-sub {
+  font-size: clamp(28px, 4.6vw, 48px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin-top: 4px;
+}
+
+[data-theme="light"] .hero-chain-emblem {
+  background: #ffffff;
+  border-color: color-mix(in srgb, var(--ac) 65%, #cbd5e1);
+  box-shadow: 0 10px 26px -8px rgba(5, 145, 111, 0.35);
+}
+
+@media (max-width: 560px) {
+  .hero-chain-emblem {
+    width: 52px;
+    height: 52px;
+  }
+  .hero-chain-emblem img {
+    width: 44px;
+    height: 44px;
+  }
+}

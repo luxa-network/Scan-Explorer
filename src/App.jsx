@@ -131,13 +131,25 @@ function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }
         </>
       ) : (
         <>
-          <h1>
-            Search {chain.name}
-            <span className="hero-type-line">
-              <span className="hero-grad">{currentText}</span>
-              <span className="hero-caret" aria-hidden="true" />
+          <div className="hero-chain-title">
+            <span className="hero-chain-emblem">
+              <img
+                src={chain.logo || '/logos/logo_luxa.png'}
+                alt={chain.name}
+                width={58}
+                height={58}
+                className={chain.id === 'luxa' ? 'hero-chain-logo-luxa' : ''}
+              />
             </span>
-          </h1>
+            <h1>
+              Search <span className="hero-chain-name">{chain.name}</span>
+            </h1>
+          </div>
+
+          <div className="hero-type-line hero-type-sub">
+            <span className="hero-grad">{currentText}</span>
+            <span className="hero-caret" aria-hidden="true" />
+          </div>
 
           <p className="hero-kicker">
             <span className="hk-purple">Live</span> block stream,{' '}
