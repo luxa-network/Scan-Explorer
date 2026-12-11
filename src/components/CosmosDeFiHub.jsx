@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GasPrice, SigningStargateClient } from '@cosmjs/stargate';
+import { GasPrice } from '@cosmjs/stargate';
 import {
   AlertCircle,
   ArrowLeftRight,
@@ -75,11 +75,46 @@ async function responseJson(response, label) {
 }
 
 async function connectSigningClient(network, signer) {
+  const { SigningCosmWasmClient } = await import('@cosmjs/cosmwasm-stargate');
   return withEndpointFallback(network.chain, 'rpc', endpoint =>
-    SigningStargateClient.connectWithSigner(endpoint, signer, {
+    SigningCosmWasmClient.connectWithSigner(endpoint, signer, {
       gasPrice: GasPrice.fromString(network.gasPrice),
     }),
   );
+}
+
+function normalizeSkipMessages(rawMessages) {
+  if (!Array.isArray(rawMessages)) {
+    throw new Error('Skip Go returned an invalid message list.');
+  }
+
+  const encoder = new TextEncoder();
+  return rawMessages.map(message => {
+    if (!message?.msg_type_url || message.msg === undefined || message.msg === null) {
+      throw new Error('Skip Go returned an invalid swap message.');
+    }
+
+    const parsedValue = typeof message.msg === 'string' ? JSON.parse(message.msg) : message.msg;
+    if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
+      throw new Error('Skip Go returned an invalid swap message value.');
+    }
+    const value = { ...parsedValue };
+
+    if (message.msg_type_url === '/cosmwasm.wasm.v1.MsgExecuteContract') {
+      if (value.msg === undefined) {
+        throw new Error('Skip Go returned a CosmWasm message without a contract payload.');
+      }
+      if (!(value.msg instanceof Uint8Array)) {
+        const json = typeof value.msg === 'string' ? value.msg : JSON.stringify(value.msg);
+        value.msg = encoder.encode(json);
+      }
+    }
+
+    return {
+      typeUrl: message.msg_type_url,
+      value,
+    };
+  });
 }
 
 /* Avatar Token con fallback automatico alle iniziali se il logo remoto non carica */
@@ -623,13 +658,7 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
         throw new Error(messageData.message || 'Skip Go did not return any swap messages.');
       }
 
-      const messages = cosmosTx.msgs.map(message => {
-        if (!message.msg_type_url || !message.msg) throw new Error('Skip Go returned an invalid swap message.');
-        return {
-          typeUrl: message.msg_type_url,
-          value: typeof message.msg === 'string' ? JSON.parse(message.msg) : message.msg,
-        };
-      });
+      const messages = normalizeSkipMessages(cosmosTx.msgs);
       client = await connectSigningClient(sourceNetwork, sourceSigner);
       const result = await client.signAndBroadcast(
         sourceAccount.address,
