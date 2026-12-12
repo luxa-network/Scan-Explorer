@@ -458,64 +458,143 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
   );
 }
 
-const COINGECKO_IDS = {
-  osmosis: 'osmosis',
-  cosmoshub: 'cosmos',
-  celestia: 'celestia',
-  akash: 'akash-network',
-  injective: 'injective-protocol',
-  genesisl1: 'genesis-l1',
-};
 const cgCache = new Map();
 
 function PriceChartCard({ chainId, symbol }) {
-  const cgId = C.coingeckoId || COINGECKO_IDS[chainId] || null;
-  const [state, setState] = useState(() => (cgId && cgCache.has(cgId) ? { loading: false, ...cgCache.get(cgId) } : { loading: Boolean(cgId), data: null, error: '' }));
+  const cgId = C.coingeckoId || null;
+  const osmosisDenom = C.osmosisDenom || null;
+  const defillamaId = C.defillamaId || null;
+  const hasMarketPriceSource = Boolean(cgId || osmosisDenom || defillamaId);
+  const [state, setState] = useState(() => {
+    const cached = cgId ? cgCache.get(cgId) : null;
+    return cached && Date.now() - cached.ts < 120000
+      ? { loading: false, ...cached }
+      : { loading: hasMarketPriceSource, data: null, error: '' };
+  });
   const [hoverIdx, setHoverIdx] = useState(null);
 
   useEffect(() => {
-    if (!cgId) {
-      setState({ loading: false, data: null, error: '' });
+    if (!hasMarketPriceSource) {
+      setState({ loading: false, data: null, error: 'No price source is configured for this token.' });
       return undefined;
     }
-    const cached = cgCache.get(cgId);
+
+    const cached = cgId ? cgCache.get(cgId) : null;
     if (cached && Date.now() - cached.ts < 120000) {
       setState({ loading: false, ...cached });
       return undefined;
     }
     const ctrl = new AbortController();
+    let active = true;
+    const failures = [];
+
+    const usePrice = (source, data) => {
+      if (!active) return;
+      const payload = { source, data, error: '' };
+      if (source === 'CoinGecko' && cgId) {
+        cgCache.set(cgId, { ...payload, ts: Date.now() });
+      }
+      setState({ loading: false, ...payload });
+    };
+
     setState(s => ({ ...s, loading: true, error: '' }));
-    Promise.all([
-      fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true`, { signal: ctrl.signal }).then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      }),
-      fetch(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(cgId)}/market_chart?vs_currency=usd&days=1`, { signal: ctrl.signal }).then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      }),
-    ])
-      .then(([priceRes, chartRes]) => {
-        const coin = priceRes?.[cgId] || {};
-        const prices = Array.isArray(chartRes?.prices) ? chartRes.prices : [];
-        const payload = {
-          ts: Date.now(),
-          data: {
-            price: Number(coin.usd || 0),
-            change24h: Number(coin.usd_24h_change || 0),
-            vol24h: Number(coin.usd_24h_vol || 0),
-            points: prices.map(([t, p]) => ({ t, p: Number(p) })).filter(x => Number.isFinite(x.p)),
-          },
-          error: '',
-        };
-        cgCache.set(cgId, payload);
-        setState({ loading: false, ...payload });
-      })
-      .catch(err => {
-        if (err?.name !== 'AbortError') setState({ loading: false, data: null, error: 'Market feed temporarily unavailable' });
-      });
-    return () => ctrl.abort();
-  }, [cgId]);
+
+    async function loadPrice() {
+      if (cgId) {
+        try {
+          const response = await fetch(
+            `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true`,
+            { signal: ctrl.signal },
+          );
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const priceResponse = await response.json();
+          const coin = priceResponse?.[cgId];
+          const price = Number(coin?.usd);
+          if (Number.isFinite(price) && price > 0) {
+            let points = [];
+            try {
+              const chartResponse = await fetch(
+                `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(cgId)}/market_chart?vs_currency=usd&days=1`,
+                { signal: ctrl.signal },
+              );
+              if (!chartResponse.ok) throw new Error(`HTTP ${chartResponse.status}`);
+              const chartData = await chartResponse.json();
+              points = (Array.isArray(chartData?.prices) ? chartData.prices : [])
+                .map(([time, value]) => ({ t: time, p: Number(value) }))
+                .filter(point => Number.isFinite(point.p));
+            } catch (error) {
+              if (error?.name === 'AbortError') return;
+            }
+            usePrice('CoinGecko', {
+              price,
+              change24h: Number.isFinite(Number(coin.usd_24h_change)) ? Number(coin.usd_24h_change) : null,
+              vol24h: Number.isFinite(Number(coin.usd_24h_vol)) ? Number(coin.usd_24h_vol) : null,
+              points,
+            });
+            return;
+          }
+          failures.push('CoinGecko returned no price.');
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          failures.push(`CoinGecko: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+
+      if (osmosisDenom) {
+        try {
+          const response = await fetch(
+            `https://sqs.osmosis.zone/tokens/prices?base=${encodeURIComponent(osmosisDenom)}`,
+            { signal: ctrl.signal },
+          );
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const priceResponse = await response.json();
+          const quotePrices = priceResponse?.[osmosisDenom] || {};
+          const usdQuote = Object.entries(quotePrices).find(([quoteDenom]) =>
+            quoteDenom.toLowerCase().endsWith('/allusdc'),
+          );
+          const price = Number(usdQuote?.[1]);
+          if (!Number.isFinite(price) || price <= 0) throw new Error('No USD-priced Osmosis pool was found.');
+          usePrice('Osmosis SQS', { price, change24h: null, vol24h: null, points: [] });
+          return;
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          failures.push(`Osmosis: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+
+      if (defillamaId) {
+        try {
+          const response = await fetch(
+            `https://coins.llama.fi/prices/current/${defillamaId}`,
+            { signal: ctrl.signal },
+          );
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const priceResponse = await response.json();
+          const price = Number(priceResponse?.coins?.[defillamaId]?.price);
+          if (!Number.isFinite(price) || price <= 0) throw new Error('No price was returned for this asset.');
+          usePrice('DefiLlama', { price, change24h: null, vol24h: null, points: [] });
+          return;
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          failures.push(`DefiLlama: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+
+      if (active) {
+        setState({
+          loading: false,
+          data: null,
+          error: failures.join(' · ') || 'No price source is configured for this token.',
+        });
+      }
+    }
+
+    loadPrice();
+    return () => {
+      active = false;
+      ctrl.abort();
+    };
+  }, [cgId, osmosisDenom, defillamaId, hasMarketPriceSource]);
 
   const fmtUsd = v => {
     if (!Number.isFinite(v) || v === 0) return '$0.00';
@@ -530,22 +609,22 @@ function PriceChartCard({ chainId, symbol }) {
     return `$${v.toFixed(0)}`;
   };
 
-  if (!cgId) {
+  if (!hasMarketPriceSource && C.priceSourceName && C.priceSourceUrl && C.priceSourceBadge) {
     return (
       <div className="card price-chart-card">
         <div>
           <span className="k">Price — {symbol}</span>
           <div className="price-main">
-            <span className="price-val">Pre-listing</span>
-            <span className="pill ok">On-chain DEX</span>
+            <span className="price-val">{C.priceUnavailableLabel || 'N/A'}</span>
+            <span className="pill ok">{C.priceSourceBadge}</span>
           </div>
           <p className="muted" style={{ marginTop: 12, fontSize: 13.5 }}>
-            {symbol} trades natively on LDEX CosmWasm pools. Live CoinGecko market chart will appear automatically upon listing.
+            {C.priceSourceDescription || `${symbol} price is available from ${C.priceSourceName}.`}
           </p>
         </div>
         <div className="price-chart-foot">
-          <span>DEX: LDEX Hybrid Exchange</span>
-          <a href="https://ldex.luxaecosystem.xyz" target="_blank" rel="noopener noreferrer">Trade on LDEX ↗</a>
+          <span>DEX: {C.priceSourceName}</span>
+          <a href={C.priceSourceUrl} target="_blank" rel="noopener noreferrer">Trade on {C.priceSourceName} ↗</a>
         </div>
       </div>
     );
@@ -592,21 +671,26 @@ function PriceChartCard({ chainId, symbol }) {
     <div className="card price-chart-card">
       <div className="price-chart-head">
         <div>
-          <span className="k">Price (24h)</span>
+          <span className="k">{state.source === 'CoinGecko' ? 'Price (24h)' : `Price — ${symbol}`}</span>
           <div className="price-main">
             <span className="price-val">{state.loading ? '…' : d ? fmtUsd(d.price) : 'N/A'}</span>
-            {d && (
+            {d && Number.isFinite(d.change24h) && (
               <span className={`price-chg ${isUp ? 'up' : 'dn'}`}>
                 ({isUp ? '+' : ''}{d.change24h.toFixed(2)}%)
               </span>
             )}
           </div>
         </div>
-        <span className="card-badge">{symbol} / USD</span>
+        <span className="card-badge">{state.source || `${symbol} / USD`}</span>
       </div>
 
       <div className="price-svg-wrap" onMouseLeave={() => setHoverIdx(null)}>
         {state.error && <p className="muted" style={{ fontSize: 13 }}>{state.error}</p>}
+        {!state.error && d && pts.length <= 1 && (
+          <p className="muted" style={{ fontSize: 13 }}>
+            Live price from {state.source}; 24-hour chart is unavailable from this source.
+          </p>
+        )}
         {!state.error && pts.length > 1 && (
           <>
             <svg
@@ -654,9 +738,13 @@ function PriceChartCard({ chainId, symbol }) {
 
       <div className="price-chart-foot">
         <span>24h Volume: <b>{d ? fmtVol(d.vol24h) : '—'}</b></span>
-        <a href={`https://www.coingecko.com/en/coins/${cgId}`} target="_blank" rel="noopener noreferrer">
-          Chart by CoinGecko.com ↗
-        </a>
+        {state.source === 'CoinGecko' && cgId ? (
+          <a href={`https://www.coingecko.com/en/coins/${cgId}`} target="_blank" rel="noopener noreferrer">
+            Chart by CoinGecko.com ↗
+          </a>
+        ) : state.source ? (
+          <span>Price source: {state.source}</span>
+        ) : null}
       </div>
     </div>
   );

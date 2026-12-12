@@ -20,6 +20,14 @@ export interface Chain {
   logo?: string;
   website?: string;
   coinType?: number;
+  coingeckoId?: string;
+  osmosisDenom?: string;
+  defillamaId?: string;
+  priceSourceName?: string;
+  priceSourceUrl?: string;
+  priceSourceBadge?: string;
+  priceUnavailableLabel?: string;
+  priceSourceDescription?: string;
   gasPriceStep?: { low: number; average: number; high: number };
   assets?: Asset[];
   ibcNotes?: Record<string, string>;

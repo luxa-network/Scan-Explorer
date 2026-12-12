@@ -25,6 +25,11 @@
       "https://rpc.nodesafe-app.xyz/luxa"
     ],
     "logo": "/logos/logo_luxa.png",
+    "priceSourceName": "LDEX Hybrid Exchange",
+    "priceSourceUrl": "https://ldex.luxaecosystem.xyz",
+    "priceSourceBadge": "On-chain DEX",
+    "priceUnavailableLabel": "Pre-listing",
+    "priceSourceDescription": "LUXA trades natively on LDEX CosmWasm pools. Live CoinGecko market chart will appear automatically upon listing.",
     "gasPriceStep": { "low": 0.01, "average": 0.025, "high": 0.05 },
     "website": "https://luxaecosystem.xyz",
     "assets": [
@@ -57,6 +62,9 @@
       "https://osmosis-rpc.polkachu.com"
     ],
     "logo": "/logos/osmosis.png",
+    "coingeckoId": "osmosis",
+    "osmosisDenom": "uosmo",
+    "defillamaId": "coingecko:osmosis",
     "gasPriceStep": { "low": 0.03, "average": 0.1, "high": 0.16 },
     "website": "https://osmosis.zone"
   },
@@ -72,6 +80,8 @@
     "lcd": "https://rest.cosmos.directory/cosmoshub",
     "rpc": "https://rpc.cosmos.directory/cosmoshub",
     "logo": "/logos/cosmoshub.png",
+    "coingeckoId": "cosmos",
+    "defillamaId": "coingecko:cosmos",
     "gasPriceStep": { "low": 0.01, "average": 0.025, "high": 0.03 },
     "website": "https://cosmos.network"
   },
@@ -97,6 +107,8 @@
     ],
     "logo": "/logos/secretnetwork.png",
     "coinType": 529,
+    "osmosisDenom": "ibc/0954E1C28EB7AF5B72D24F3BC2B47BBB2FDF91BDDFD57B74B99E133AED40972A",
+    "defillamaId": "secret:uscrt",
     "gasPriceStep": { "low": 0.05, "average": 0.1, "high": 0.25 },
     "website": "https://scrt.network"
   },
@@ -112,6 +124,8 @@
     "lcd": "https://rest.cosmos.directory/celestia",
     "rpc": "https://rpc.cosmos.directory/celestia",
     "logo": "/logos/celestia.png",
+    "coingeckoId": "celestia",
+    "defillamaId": "coingecko:celestia",
     "gasPriceStep": { "low": 0.01, "average": 0.02, "high": 0.1 },
     "website": "https://celestia.org"
   },
@@ -142,6 +156,8 @@
     "lcd": "https://rest.cosmos.directory/akash",
     "rpc": "https://rpc.cosmos.directory/akash",
     "logo": "/logos/akash.png",
+    "coingeckoId": "akash-network",
+    "defillamaId": "coingecko:akash-network",
     "gasPriceStep": { "low": 0.05, "average": 0.05, "high": 0.05 },
     "website": "https://akash.network"
   },
@@ -157,6 +173,8 @@
     "lcd": "https://rest.cosmos.directory/injective",
     "rpc": "https://rpc.cosmos.directory/injective",
     "logo": "/logos/injective.png",
+    "coingeckoId": "injective-protocol",
+    "defillamaId": "coingecko:injective-protocol",
     "coinType": 60,
     "gasPriceStep": { "low": 500000000, "average": 1000000000, "high": 1500000000 },
     "website": "https://injective.com"
@@ -211,6 +229,8 @@
     "lcd": "https://api.gl1infra.online",
     "rpc": "https://rpc.gl1infra.online",
     "logo": "/logos/genesisl1.png",
+    "coingeckoId": "genesis-l1",
+    "defillamaId": "coingecko:genesis-l1",
     "coinType": 60,
     "gasPriceStep": { "low": 57000000000, "average": 58000000000, "high": 59000000000 },
     "website": "https://genesisl1.com"
