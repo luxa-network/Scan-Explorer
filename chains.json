@@ -76,6 +76,31 @@
     "website": "https://cosmos.network"
   },
   {
+    "id": "secretnetwork",
+    "name": "Secret Network",
+    "chainId": "secret-4",
+    "type": "mainnet",
+    "prefix": "secret",
+    "denom": "uscrt",
+    "display": "SCRT",
+    "decimals": 6,
+    "lcd": "https://lcd.secret.mainnet.secret3.dev",
+    "lcdFallbacks": [
+      "https://secretnetwork-api.lavenderfive.com",
+      "https://rest.cosmos.directory/secretnetwork"
+    ],
+    "rpc": "https://rpc.secret.mainnet.secret3.dev",
+    "rpcFallbacks": [
+      "https://secretnetwork-rpc.lavenderfive.com",
+      "https://rpc.ankr.com/http/scrt_cosmos",
+      "https://rpc.cosmos.directory/secretnetwork"
+    ],
+    "logo": "/logos/secretnetwork.png",
+    "coinType": 529,
+    "gasPriceStep": { "low": 0.05, "average": 0.1, "high": 0.25 },
+    "website": "https://scrt.network"
+  },
+  {
     "id": "celestia",
     "name": "Celestia",
     "chainId": "celestia",
