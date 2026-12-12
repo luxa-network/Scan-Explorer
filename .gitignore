@@ -1,3 +1,5 @@
 node_modules
 dist
-scripts/auto-faucet.mjs
+/scripts/*
+!/scripts/validate_chains.py
+testnet-wallets-50.json

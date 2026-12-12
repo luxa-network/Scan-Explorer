@@ -290,6 +290,9 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
   const [showHistory, setShowHistory] = useState(false);
 
   const [skipTokens, setSkipTokens] = useState([]);
+  const [reachableTokens, setReachableTokens] = useState([]);
+  const [reachableLoading, setReachableLoading] = useState(false);
+  const [reachableError, setReachableError] = useState('');
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState('');
   const [fromToken, setFromToken] = useState(null);
@@ -443,14 +446,8 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
 
         const sourceTokens = tokens.filter(token => token.chainId === network.chainId);
         const defaultFrom = sourceTokens.find(token => token.denom === network.denom) || sourceTokens[0];
-        const defaultTo =
-          tokens.find(token => token.chainId === 'osmosis-1' && token.symbol === 'OSMO' && token.chainId !== defaultFrom?.chainId)
-          || tokens.find(token => token.chainId === 'cosmoshub-4' && token.symbol === 'ATOM' && token.chainId !== defaultFrom?.chainId)
-          || tokens.find(token => token.chainId !== defaultFrom?.chainId || token.denom !== defaultFrom?.denom);
-
         setSkipTokens(tokens);
         setFromToken(defaultFrom || null);
-        setToToken(defaultTo || null);
       } catch (error) {
         if (active && error.name !== 'AbortError') {
           setCatalogError(error instanceof Error ? error.message : String(error));
@@ -466,6 +463,73 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
       controller.abort();
     };
   }, [network]);
+
+  useEffect(() => {
+    if (!fromToken) {
+      setReachableTokens([]);
+      setReachableLoading(false);
+      setReachableError('');
+      setToToken(null);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    async function loadReachableDestinations() {
+      setReachableLoading(true);
+      setReachableError('');
+
+      try {
+        const response = await fetch(`${SKIP_API}/v2/fungible/assets_from_source`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            source_asset_denom: fromToken.denom,
+            source_asset_chain_id: fromToken.chainId,
+            allow_multi_tx: true,
+            include_swaps: true,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Skip Go destination lookup failed (HTTP ${response.status}).`);
+        }
+
+        const data = await response.json();
+        const validKeys = new Set();
+        Object.entries(data.dest_assets || {}).forEach(([destChainId, group]) => {
+          (group.assets || []).forEach(asset => {
+            if (asset.denom) validKeys.add(`${destChainId}:${asset.denom}`);
+          });
+        });
+
+        const filtered = skipTokens.filter(token => validKeys.has(tokenKey(token)));
+        if (!active) return;
+
+        setReachableTokens(filtered);
+        setToToken(current => {
+          if (filtered.length === 0) return null;
+          if (current && validKeys.has(tokenKey(current))) return current;
+          return filtered[0];
+        });
+      } catch (error) {
+        if (!active || error.name === 'AbortError') return;
+        setReachableTokens([]);
+        setToToken(null);
+        setReachableError(error instanceof Error ? error.message : String(error));
+      } finally {
+        if (active) setReachableLoading(false);
+      }
+    }
+
+    loadReachableDestinations();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [fromToken, skipTokens]);
 
   const sourceTokensList = useMemo(
     () => skipTokens.filter(token => token.chainId === network.chainId),
@@ -912,19 +976,26 @@ export default function CosmosDeFiHub({ initialChainId = DEFAULT_CHAIN_ID }) {
                 <div className="osmo-clean-box">
                   <div className="osmo-clean-box-row">
                     <span>To</span>
-                    <span>{catalogLoading ? 'Loading…' : `${skipTokens.length.toLocaleString('en-US')} assets`}</span>
+                    <span>
+                      {reachableLoading
+                        ? 'Finding routes…'
+                        : `${reachableTokens.length.toLocaleString('en-US')} reachable assets`}
+                    </span>
                   </div>
 
                   <div className="osmo-clean-box-main">
                     <input type="text" readOnly value={estimatedOutput} aria-label="Estimated output" />
                     <TokenPickerButton
                       token={toToken}
-                      tokens={skipTokens}
+                      tokens={reachableTokens}
                       onSelect={setToToken}
                       label="To token"
                     />
                   </div>
                 </div>
+                {reachableError && (
+                  <div className="osmo-clean-banner error"><AlertCircle size={15} /> {reachableError}</div>
+                )}
 
                 <div className="osmo-clean-slippage">
                   <label htmlFor="osmo-slip">Slippage tolerance (%)</label>
