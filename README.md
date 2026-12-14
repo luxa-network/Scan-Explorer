@@ -1,4 +1,5 @@
-<img width="1324" height="628" alt="Scan Explorer" src="https://github.com/user-attachments/assets/d04c8f9d-d2dc-4050-88ec-726278b42e32" />
+<img width="1354" height="627" alt="image" src="https://github.com/user-attachments/assets/0672a119-fd00-491d-bea0-2d095add850a" />
+
 
 <p align="center">
   <a href="https://scan.luxaecosystem.xyz"><img src="https://img.shields.io/badge/Live_Explorer-scan.luxaecosystem.xyz-10b981?style=for-the-badge" alt="Live Explorer" /></a>
@@ -47,7 +48,7 @@ npm run build   # output in dist/
 Cloudflare Pages / Vercel / Netlify: build command `npm run build`, output directory `dist`.
 LCD and RPC servers must send CORS headers (`Access-Control-Allow-Origin`) or the browser will block requests. Some features also use external services such as Skip Go and CoinGecko.
 
-<img width="1347" height="607" alt="image" src="https://github.com/user-attachments/assets/1472f876-3dab-4d5a-a148-4a41cc515d43" />
+<img width="1349" height="619" alt="image" src="https://github.com/user-attachments/assets/48efda54-8b19-4497-965c-5b570168d795" />
 
 ## Add another network
 
