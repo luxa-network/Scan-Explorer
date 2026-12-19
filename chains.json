@@ -227,7 +227,15 @@
     "display": "L1",
     "decimals": 18,
     "lcd": "https://api.gl1infra.online",
+    "lcdFallbacks": [
+      "https://api.vicky.gl1infra.online",
+      "https://rest.cosmos.directory/genesisl1"
+    ],
     "rpc": "https://rpc.gl1infra.online",
+    "rpcFallbacks": [
+      "https://rpc.vicky.gl1infra.online",
+      "https://rpc.cosmos.directory/genesisl1"
+    ],
     "logo": "/logos/genesisl1.png",
     "coingeckoId": "genesis-l1",
     "defillamaId": "coingecko:genesis-l1",
