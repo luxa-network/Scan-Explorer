@@ -197,7 +197,7 @@ export function KeplrProvider({ children }) {
         <div className="toast" role="status">
           {msg}{' '}
           {msg.startsWith('Keplr not found') && <a href="https://www.keplr.app/download" target="_blank" rel="noreferrer">Get Keplr</a>}
-          {msg.startsWith('Spider Vault not found') && <a href="https://luxaecosystem.xyz/download.html" target="_blank" rel="noreferrer">Get Spider Vault</a>}
+          {msg.startsWith('Spider Vault not found') && <a href="https://chromewebstore.google.com/detail/spider-vault/jfhaclclifggggclkpeakpgddohpdbmm" target="_blank" rel="noreferrer">Get Spider Vault</a>}
         </div>
       )}
     </Ctx.Provider>
