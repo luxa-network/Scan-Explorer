@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HashRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { C, chains, selectChain } from './lib.js';
 import {
   Networks, Home, Block, Tx, Validators, ValidatorDetail, Uptime, Staking, StakingCalculator,
@@ -199,7 +199,7 @@ function Shell() {
   const isRoot = seg.length === 0;
   const isDefiPage = pathname.endsWith('/defi');
   const to = path => '/' + C.id + path;
-  selectChain(seg[0]); // the first URL segment picks the chain, e.g. #/luxa/validators
+  selectChain(seg[0]); // the first URL segment picks the chain, e.g. /luxa/validators or #/luxa/validators
 
   const [searchInput, setSearchInput] = useState('');
   const [searchModal, setSearchModal] = useState(null);
@@ -223,6 +223,16 @@ function Shell() {
   }, [C.id]);
 
   useEffect(() => { setMobileNavOpen(false); }, [pathname]);
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash.startsWith('#/')) {
+        const target = window.location.hash.slice(1) || '/';
+        nav(target, { replace: true });
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [nav]);
   useEffect(() => {
     const onKey = e => {
       if (e.key === 'Escape') setMobileNavOpen(false);
@@ -509,4 +519,4 @@ function Shell() {
   );
 }
 
-export default function App() { return <HashRouter><Shell /></HashRouter>; }
+export default function App() { return <BrowserRouter><Shell /></BrowserRouter>; }
