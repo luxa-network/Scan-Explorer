@@ -88,16 +88,45 @@ Replace the example values with the network's details and add its logo to `publi
 
 ## Roadmap
 
-- [x] Home, blocks, transactions, validators, accounts, IBC channels
-- [x] Governance proposals, vote tallies, and Keplr voting
-- [x] Multi-chain directory (11 Mainnets / 5 Testnets) and wallet integrations (Spider Vault, Keplr, Ledger)
-- [x] Dual URL routing (clean paths `/...` and legacy hash routes `/#/...`)
-- [x] TypeScript chain interfaces (`src/types/chain.ts`) and Python chain validator
-- [x] CosmWasm contracts viewer
-- [x] Cosmos DeFi & Banking Hub (swaps, transfers, staking, and rewards)
-- [ ] Migrate remaining `.js`/`.jsx` modules to TypeScript
-- [ ] Add interface translations (i18n)
-- [ ] Add a validator voting-power history chart
+Scan Explorer is built to evolve from a fast, zero-backend multichain explorer into a full-featured Interchain analytics and governance platform comparable to **Mintscan**, **Big Dipper**, and **Keplr Dashboard**.
+
+### Phase 1 — Foundation & Live Multichain Core (Completed)
+- [x] Zero-backend LCD/RPC architecture with automatic endpoint failover and session caching
+- [x] Blocks, transactions (messages, memos, gas, error logs), accounts, validators, uptime & parameters
+- [x] IBC channels, relayer inspection, and CosmWasm smart contract viewer
+- [x] Multi-chain directory (**11 Mainnets / 5 Testnets**) with TypeScript schema (`src/types/chain.ts`) & Python CI validator (`scripts/validate_chains.py`)
+- [x] Wallet integrations: **Spider Vault** (Chrome / Firefox / Edge / Android), **Keplr**, and **Ledger** (USB & Bluetooth)
+- [x] Dual URL routing (`BrowserRouter`, clean paths `/luxa/tx/...` + legacy hash routes `/#/luxa/tx/...`)
+- [x] Governance proposals, vote tallies, and on-chain voting
+- [x] Cosmos DeFi & Banking Hub (`/:chain/defi`): Skip Go swap quotes, multi-denom sends, delegations, and rewards
+
+### Phase 2 — Mintscan-Class UX & Data Depth (In Progress)
+- [ ] **Full TypeScript Migration:** Migrate remaining `.js`/`.jsx` modules (`pages.jsx`, `lib.js`, `keplr.jsx`, etc.) to strict TypeScript
+- [ ] **Multi-Language Support (i18n):** Complete translations (`EN`, `IT`, `FR`, `ES`, `KO`, `ZH`) matching Spider Vault
+- [ ] **Decoded Message & Event Inspector:** Human-readable cards for Bank, Staking, IBC, Authz, Feegrant, CosmWasm, and DEX messages (with raw JSON toggle)
+- [ ] **Advanced Transaction Search & Filters:** Filter transactions by message type, sender/recipient, status (success/failed), date range, and memo
+- [ ] **Rich IBC Packet Tracker:** End-to-end packet lifecycle view (`Send` → `Receive` → `Ack` / `Timeout`) with direct tx links on both source and destination chains
+
+### Phase 3 — Validator Intelligence & Network Analytics
+- [ ] **Validator Voting Power History:** Interactive charts for stake changes, commission edits, rank shifts, and missed-block trends
+- [ ] **Validator Reliability Profiles:** Historical uptime (24h / 7d / 30d), slashing events, governance participation score, and self-bond ratio
+- [ ] **Network Economics Dashboard:** Inflation, staking APR, bonded ratio, community pool balance, and supply breakdown charts
+- [ ] **Live Chain Health & Status Monitor:** Real-time RPC/LCD latency, sync height, peer count, and fallback endpoint status matrix
+- [ ] **Account Portfolio & Tax Export:** Historical balance snapshots, staking rewards summary, and downloadable CSV transaction exports
+
+### Phase 4 — Governance, Security & Pro Wallet Actions
+- [ ] **Governance Toolkit:** Full deposit tracking, turnout/quorum progress indicators, validator vote comparison matrix, and vote-with-reason UI
+- [ ] **Authz & Feegrant Manager:** View, grant, and revoke delegated permissions and fee allowances directly from the browser
+- [ ] **Multisig Transaction Hub:** Create, import, co-sign, and broadcast Cosmos multisig transactions inside the explorer
+- [ ] **Contract Verification & Read/Write IDE:** Source-code verification badges, CosmWasm schema auto-forms, and query/execute simulation previews
+- [ ] **Phishing & Risk Warnings:** Verified asset/contract badges, suspicious memo warnings, and malicious dApp origin checks
+
+### Phase 5 — Ecosystem & Developer Platform
+- [ ] **Optional Light Indexer API:** Plug-in indexing layer (opt-in, keeping zero-backend mode as default) for instant full-history search & rich lists
+- [ ] **Public REST / WebSocket API & Status Page:** Open developer endpoints with uptime metrics and API documentation
+- [ ] **Embeddable Widgets & Badges:** Live price, validator uptime, and governance status widgets for validator websites and docs
+- [ ] **Automated Mirror & Chain Onboarding:** One-PR validator mirror templates and automated health checks for community-contributed chains
+- [ ] **Mobile PWA & Push Alerts:** Installable Progressive Web App with optional alerts for validator jails, governance proposals, and large transfers
 
 ## Contributing, Governance & Security
 
