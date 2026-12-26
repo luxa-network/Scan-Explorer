@@ -244,7 +244,7 @@ function NetworkPicker() {
             <p className="muted">Select Spider Vault, Keplr, or connect a Ledger hardware wallet.</p>
             <div className="wallet-hero">
               <button type="button" className="wallet-card" onClick={() => chooseWallet('luxa')}>
-                <img src="/wallets/luxa_vault.svg" alt="" />
+                <img src="/wallets/spider_vault.png" alt="Spider Vault" />
                 <b>Spider Vault</b>
                 <span>Official LUXA wallet</span>
                 <em>{hasSpider ? 'Detected' : 'Install extension'}</em>
