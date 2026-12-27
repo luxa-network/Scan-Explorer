@@ -14,7 +14,7 @@ nav{display:flex;gap:6px;margin-left:8px}nav a{display:inline-flex;align-items:c
 form{display:flex;gap:8px;max-width:640px;margin:0 auto;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 10px 40px -12px var(--glow)}
 input{flex:1;min-width:0;background:transparent;border:0;color:var(--tx);font-size:15px;padding:10px 12px;outline:0}
 form button{background:linear-gradient(90deg,var(--ac),var(--bl));color:#02131a;border:0;border-radius:11px;padding:10px 20px;font-weight:700;cursor:pointer}
-main{max-width:1120px;margin:0 auto;padding:10px 20px 40px}h2{margin:34px 0 12px;font-size:20px}
+main{width:100%;max-width:1400px;margin:0 auto;padding:18px 28px 48px}h2{margin:34px 0 12px;font-size:20px}
 .live{font-size:12px;color:var(--ok);font-weight:600;margin-left:8px;animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.35}}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .card{min-width:0;overflow:hidden;position:relative;background:linear-gradient(165deg,rgba(255,255,255,.065),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:18px;padding:18px 20px;transition:transform .2s,border-color .2s,box-shadow .2s}
@@ -82,7 +82,8 @@ footer{font-size:13px}
 
 /* ===== Governance ===== */
 .gov-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:24px 0 16px}
-.gov-stats{margin-bottom:20px}
+.gov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+@media(max-width:760px){.gov-stats{grid-template-columns:1fr}}
 .gov-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .gov-search{width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx)}
 .gov-select{width:100%;min-height:44px;padding:10px 38px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--tx);font:500 14px/1.35 Inter,system-ui,sans-serif;cursor:pointer;appearance:none;-webkit-appearance:none;color-scheme:dark;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;transition:border-color .16s ease,box-shadow .16s ease}
@@ -437,8 +438,26 @@ nav{align-items:center;gap:4px;flex-shrink:0}
 .sidebar-chain-meta span{font-size:10.5px;font-weight:600}
 .sidebar-chain-meta span.is-mainnet{color:#00ffcc}
 .sidebar-chain-meta span.is-testnet{color:#f59e0b}
-.explorer-shell{flex:1;min-width:0;margin-left:228px;display:flex;flex-direction:column;min-height:100vh}
-.explorer-shell>header{justify-content:space-between}
+.explorer-shell{flex:1;min-width:0;width:calc(100% - 228px);margin-left:228px;display:flex;flex-direction:column;min-height:100vh}
+.explorer-shell>header{width:100%;justify-content:space-between}
+.uptime-hero{display:grid;grid-template-columns:minmax(220px,auto) minmax(0,1fr);gap:24px;align-items:center;padding:22px 26px;margin-bottom:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(155deg,rgba(13,25,44,.9),rgba(7,14,26,.92))}
+.uptime-gauge-box{display:flex;align-items:center;gap:18px}
+.uptime-gauge-meta{display:flex;flex-direction:column;gap:2px}
+.uptime-gauge-pct{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--tx);font-variant-numeric:tabular-nums}
+.uptime-gauge-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.uptime-hero-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.uptime-kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.uptime-kpi b{display:block;font-size:22px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums}
+.uptime-kpi span{font-size:12px;color:var(--mut)}
+@media(max-width:960px){
+  .explorer-shell{width:100%;margin-left:0}
+  .uptime-hero{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  main{padding:14px 14px 36px}
+  .luxa-ad-banner-wrap{padding:0 14px}
+  .uptime-hero-kpis{grid-template-columns:1fr}
+}
 .sidebar-backdrop{display:none}
 
 @media (max-width: 960px){
@@ -539,8 +558,8 @@ nav{align-items:center;gap:4px;flex-shrink:0}
 }
 
 /* ===== LUXA Video Ad Banner & Dedicated Parameters Grid ===== */
-.luxa-ad-banner-wrap{max-width:1120px;margin:14px auto 0;padding:0 20px}
-.luxa-ad-banner{position:relative;max-width:860px;margin:0 auto;border-radius:14px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ac) 38%,var(--line));background:#020612;box-shadow:0 12px 32px -14px rgba(0,255,204,.24)}
+.luxa-ad-banner-wrap{width:100%;max-width:1400px;margin:14px auto 0;padding:0 28px}
+.luxa-ad-banner{position:relative;width:100%;max-width:1080px;margin:0 auto;border-radius:14px;overflow:hidden;border:1px solid color-mix(in srgb,var(--ac) 38%,var(--line));background:#020612;box-shadow:0 12px 32px -14px rgba(0,255,204,.24)}
 .luxa-ad-link{display:block;width:100%}
 .luxa-ad-link video{width:100%;aspect-ratio:1400/250;object-fit:cover;display:block}
 .luxa-ad-badge{position:absolute;top:7px;left:10px;z-index:2;background:rgba(2,8,18,.82);border:1px solid rgba(0,255,204,.35);color:var(--ac);font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:2px 8px;border-radius:6px;pointer-events:none}

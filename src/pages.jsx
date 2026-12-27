@@ -1409,8 +1409,18 @@ export function Uptime() {
         safeUptimePage * UPTIME_PER_PAGE,
       );
 
+      const validPcts = uptimeRows
+        .map(row => (row.uptimePct === null ? null : Number(row.uptimePct)))
+        .filter(n => n !== null && Number.isFinite(n));
+      const avgSigningPct = validPcts.length
+        ? validPcts.reduce((sum, n) => sum + n, 0) / validPcts.length
+        : null;
+      const signedEveryCount = validPcts.filter(n => n >= 99.99).length;
+      const missedSomeCount = validPcts.filter(n => n < 99.99).length;
+      const gaugeAngle = avgSigningPct === null ? 0 : -90 + (Math.max(0, Math.min(100, avgSigningPct)) / 100) * 180;
+
       return (<>
-        <div className="gov-head" style={{ alignItems: 'center', marginBottom: 12 }}>
+        <div className="gov-head" style={{ alignItems: 'center', marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0 }}>Validator Uptime — {C.name} ({v.length} active)</h2>
             <p className="muted" style={{ margin: '4px 0 0' }}>
@@ -1418,6 +1428,53 @@ export function Uptime() {
             </p>
           </div>
           <Link to={to('/validators')} className="stake-btn ghost" style={{ textDecoration: 'none' }}>← All Validators</Link>
+        </div>
+
+        <div className="uptime-hero">
+          <div className="uptime-gauge-box">
+            <svg
+              viewBox="0 0 220 120"
+              role="img"
+              aria-label={`Network signing gauge ${avgSigningPct === null ? 'loading' : `${avgSigningPct.toFixed(2)}%`}`}
+              style={{ width: 120, height: 'auto', overflow: 'visible', display: 'block', flexShrink: 0 }}
+            >
+              <path d="M 22 108 A 88 88 0 0 1 42 52" fill="none" stroke="#ef4444" strokeWidth="26" />
+              <path d="M 45 48 A 88 88 0 0 1 82 24" fill="none" stroke="#f97316" strokeWidth="26" />
+              <path d="M 87 22 A 88 88 0 0 1 133 22" fill="none" stroke="#eab308" strokeWidth="26" />
+              <path d="M 138 24 A 88 88 0 0 1 175 48" fill="none" stroke="#84cc16" strokeWidth="26" />
+              <path d="M 178 52 A 88 88 0 0 1 198 108" fill="none" stroke="#22c55e" strokeWidth="26" />
+              <g transform={`translate(110, 108) rotate(${gaugeAngle.toFixed(1)})`} style={{ transition: 'transform 0.6s ease' }}>
+                <line x1="0" y1="0" x2="0" y2="-66" stroke="#f8fafc" strokeWidth="4" strokeLinecap="round" />
+                <circle cx="0" cy="0" r="8" fill="#f8fafc" stroke="#08162b" strokeWidth="2.5" />
+              </g>
+            </svg>
+            <div className="uptime-gauge-meta">
+              <div className="uptime-gauge-pct">
+                {avgSigningPct === null ? '—' : `${avgSigningPct.toFixed(2)}%`}
+              </div>
+              <div className="uptime-gauge-label">Network Signing</div>
+              <span className="muted" style={{ fontSize: 11.5 }}>
+                Last {uptimeBlockCount || 40} blocks
+              </span>
+            </div>
+          </div>
+
+          <div className="uptime-hero-kpis">
+            <div className="uptime-kpi">
+              <b>{v.length}</b>
+              <span>Active validators</span>
+            </div>
+            <div className="uptime-kpi">
+              <b style={{ color: '#22c55e' }}>{validPcts.length ? signedEveryCount : '—'}</b>
+              <span>Signed every block</span>
+            </div>
+            <div className="uptime-kpi">
+              <b style={{ color: missedSomeCount > 0 ? '#f59e0b' : 'var(--tx)' }}>
+                {validPcts.length ? missedSomeCount : '—'}
+              </b>
+              <span>Missed at least one</span>
+            </div>
+          </div>
         </div>
 
         <div className="val-toolbar">
