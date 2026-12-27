@@ -128,7 +128,7 @@ export default function SpiderHubComingSoon({ chain }) {
                   boxShadow: '0 0 8px #22c55e',
                 }}
               />
-              In Arrivo · Coming Soon
+              Coming Soon
             </span>
           </div>
 
