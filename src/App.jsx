@@ -10,7 +10,7 @@ import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
 import { AccountsDirectoryPage, AccountStatisticsPage, ChainStatisticsPage } from './pages/AccountsStatsPages.jsx';
 import Navbar, { HelpMenu } from './components/Navbar.jsx';
-import CosmosDeFiHub, { DEFI_EXCLUDED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
+import SpiderHubComingSoon from './components/SpiderHubComingSoon.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
@@ -359,9 +359,16 @@ function Shell() {
           <div className="sidebar-section">
             <div className="sidebar-section-title">Blockchain</div>
             <NavLink to={'/' + C.id} end className="sidebar-link"><Layers size={16} /> <span>Overview</span></NavLink>
-            {!DEFI_EXCLUDED_CHAIN_IDS.includes(C.chainId) && (
-              <NavLink to={to('/defi')} className="sidebar-link"><ArrowLeftRight size={16} /> <span>DeFi Hub</span></NavLink>
-            )}
+            <NavLink to={to('/defi')} className="sidebar-link">
+              <img
+                src="/images/spider-hub-logo.png"
+                alt=""
+                width={16}
+                height={16}
+                style={{ borderRadius: 4, objectFit: 'contain', flexShrink: 0 }}
+              />
+              <span>Spider Hub</span>
+            </NavLink>
             <NavLink to={to('/blocks')} className="sidebar-link"><Box size={16} /> <span>Blocks</span></NavLink>
             <NavLink to={to('/transactions')} className="sidebar-link"><ArrowLeftRight size={16} /> <span>Transactions</span></NavLink>
             <NavLink to={to('/assets')} className="sidebar-link"><Coins size={16} /> <span>Assets</span></NavLink>
@@ -488,7 +495,8 @@ function Shell() {
             <Route path="/:chain/validators/:valoper" element={<ValidatorDetail />} />
             <Route path="/:chain/uptime" element={<Uptime />} />
             <Route path="/:chain/staking" element={<Staking />} />
-            <Route path="/:chain/defi" element={<CosmosDeFiHub initialChainId={C.chainId} />} />
+            <Route path="/:chain/defi" element={<SpiderHubComingSoon chain={C} />} />
+            <Route path="/spider-hub" element={<SpiderHubComingSoon chain={C} />} />
             <Route path="/:chain/calculator" element={<StakingCalculator />} />
             <Route path="/:chain/governance" element={<Governance />} />
             <Route path="/:chain/governance/:id" element={<ProposalDetail />} />
